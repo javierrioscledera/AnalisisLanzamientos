@@ -1,0 +1,7 @@
+ultralytics==8.4.235
+pandas==3.1.2
+flask==3.1.3
+waitress==3.0.2
+pywebview==6.2.1
+segno==1.6.6
+lap==0.5.14

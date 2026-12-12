@@ -1,0 +1,27 @@
+# Vídeos, resultados y datos personales: nunca se suben
+demo/datos/
+trabajo/
+*.mp4
+*.mov
+*.m4v
+*.avi
+*.mkv
+*.webm
+*.3gp
+
+# Modelos y paquetes generados
+*.pt
+*.onnx
+*.skill
+dist/
+
+# Python y editor
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+.env

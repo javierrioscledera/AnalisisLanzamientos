@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lanzamiento">
+<link rel="icon" href="/web/icono.png"><link rel="apple-touch-icon" href="/web/icono.png">
+<link rel="manifest" href="/web/manifest.json" crossorigin="use-credentials">
+<title>Análisis de lanzamiento</title>
+<style>
+:root{color-scheme:light dark;--fondo:#eceeed;--panel:#fff;--tinta:#18211f;--suave:#586360;--linea:#d3d8d6;--accion:#12544a;--sobre:#fff;--mal:#b3261e;--bien:#1a7440;--serie:#008a74;--aviso:#fff4d6;--avisot:#5c4300}
+@media(prefers-color-scheme:dark){:root{--fondo:#121716;--panel:#1c2322;--tinta:#e8edeb;--suave:#9daaa6;--linea:#36403d;--accion:#7fd0bf;--sobre:#0c1f1b;--mal:#ff9a90;--bien:#7fd39c;--serie:#2f9f8c;--aviso:#3a3013;--avisot:#f2dda0}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--linea);background:var(--panel);border-radius:6px;padding:8px 14px;min-height:42px}
+button:hover{border-color:var(--accion)}
+button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--accion);color:var(--sobre);border-color:var(--accion);font-weight:600}
+button.l{border:0;background:none;color:var(--accion);padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--accion);outline-offset:2px}
+input,select{width:100%;min-height:42px;border:1px solid var(--linea);border-radius:6px;background:var(--panel);padding:8px 10px}
+label{font-size:14px;color:var(--suave);display:block}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:28px}h2{font-size:21px;margin-bottom:14px}h3{font-size:18px}
+p{margin:0;max-width:70ch}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid var(--linea);padding:20px 14px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh}
+#lista{overflow:auto;flex:1;display:flex;flex-direction:column;gap:4px}
+#lista button{border-color:transparent;background:none;text-align:left;padding:8px 10px;width:100%}
+#lista button:hover{border-color:var(--linea)}
+#lista button.on{background:var(--panel);border-color:var(--linea)}
+#lista b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#lista span{font-size:13px;color:var(--suave)}
+#lista h4{margin:12px 10px 2px;font-size:14px}#lista h4 span{font-weight:400;margin-left:4px}
+main{padding:32px clamp(16px,4vw,48px) 64px;max-width:1180px;width:100%}
+section{margin-top:40px}
+.caja{background:var(--panel);border:1px solid var(--linea);border-radius:8px;padding:20px}
+.soltar{border:2px dashed var(--linea);border-radius:10px;background:var(--panel);padding:44px 20px;text-align:center;display:block;cursor:pointer;color:var(--tinta);font-size:16px}
+.soltar.on,.soltar:hover{border-color:var(--accion)}
+.soltar strong{display:block;font-size:20px;overflow-wrap:anywhere}
+.vid{display:grid;grid-template-columns:minmax(0,1fr) 180px 180px;gap:4px 16px;margin-top:12px;align-items:start;padding:14px 18px}.vid>div{overflow-wrap:anywhere}.vid .l{display:block;min-height:0;padding:4px 0}.vid .error .l{display:inline}.vid>p{grid-column:1/-1}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sep{justify-content:space-between}
+.suave{color:var(--suave);font-size:14px}
+.error{color:var(--mal);margin-top:12px}
+.avisos{background:var(--aviso);color:var(--avisot);border-radius:8px;padding:14px 18px;margin-top:20px}
+.avisos ul{margin:4px 0 0;padding-left:20px}
+.frase{font-size:20px;margin-top:14px}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--linea);border:1px solid var(--linea);border-radius:8px;overflow:hidden;margin-top:24px}
+.cifras div{background:var(--panel);padding:14px 16px}
+.cifras b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
+.cifras small{color:var(--suave);font-size:13px;display:block}
+.err{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:16px}
+.err p{margin-top:8px}
+.err .idea{font-weight:600;font-size:18px;color:var(--accion)}
+.err ul{margin:4px 0 0;padding-left:20px}
+img,video{max-width:100%;display:block;border-radius:6px}
+.err img{width:100%;cursor:zoom-in}
+.tira{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.tira button{padding:0;border-radius:6px;overflow:hidden}
+.tira img{width:100%}
+.tabla{overflow-x:auto;background:var(--panel);border:1px solid var(--linea);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linea);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;color:var(--suave);font-weight:600}
+.graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:24px}
+.graf .caja{padding:16px;display:flex;flex-direction:column}.graf h3{font-size:16px}.cab{margin:4px 0 8px;font-size:14px}.cab b{font-size:24px;margin-right:6px;font-variant-numeric:tabular-nums}
+.graf svg{width:100%;display:block;margin-top:auto;overflow:visible}.graf text{font-size:11.5px;fill:var(--suave);font-variant-numeric:tabular-nums}.graf .val{fill:var(--tinta);font-weight:600;font-size:13px}
+.graf .vacia{margin:auto;padding:50px 0}.graf .pie{margin-top:6px;font-size:13px}
+.reja{stroke:var(--linea);stroke-width:1}.banda{fill:var(--suave);opacity:.2}.linea{fill:none;stroke:var(--serie);stroke-width:2;stroke-linejoin:round}.punto{fill:var(--serie);stroke:var(--panel);stroke-width:2}.punto.hueco{fill:var(--panel);stroke:var(--serie)}
+.toca{fill:transparent;outline:none}.toca:hover,.toca:focus-visible{fill:var(--suave);fill-opacity:.12}
+.sube{color:var(--bien);font-weight:600}.baja{color:var(--mal);font-weight:600}.dif{font-size:13px;white-space:nowrap}.evo td:first-child{min-width:170px}.evo .l{padding:0;min-height:0;text-align:left}
+#tip{position:fixed;pointer-events:none;background:var(--tinta);color:var(--panel);padding:6px 10px;border-radius:6px;font-size:13px;z-index:5}
+progress{width:100%;height:10px;accent-color:var(--accion)}
+dialog{border:1px solid var(--linea);border-radius:10px;background:var(--panel);color:var(--tinta);padding:22px;max-width:min(960px,95vw);width:100%;max-height:94vh;overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.6)}
+#dimg{max-width:98vw;width:auto;padding:8px}
+#dimg img{max-height:88vh;cursor:zoom-out}
+.evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+.evs .rec{position:relative;height:300px;overflow:hidden;background:#000;border-radius:6px;cursor:zoom-in}.evs img{position:absolute;max-width:none;border-radius:0}
+.evs .fila{justify-content:space-between;margin-top:6px;flex-wrap:nowrap}
+.marcar{position:relative;width:fit-content;margin:12px auto;cursor:crosshair;touch-action:manipulation}
+.marcar img{max-height:58vh;border-radius:0}
+.marcar i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #ff3cc8;border-radius:50%;pointer-events:none}
+#qr svg{width:240px;height:240px;border-radius:8px}
+code{background:var(--fondo);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:800px){
+ .app{display:block}
+ aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--linea);padding:12px 16px}
+ #lista{flex-direction:row;overflow-x:auto}#lista button{width:170px;flex:none;border-color:var(--linea)}#lista h4{margin:6px 4px;flex:none;width:92px}#lista h4 span{display:block;margin:0}
+ .err{grid-template-columns:1fr}.vid{grid-template-columns:1fr 1fr}.vid>div{grid-column:1/-1}main{padding-top:20px}h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <button class="p" id="nuevo">Analizar un vídeo</button>
+ <div id="lista" aria-label="Lanzamientos"></div>
+ <button id="prog">Evolución</button>
+ <button id="evo">Días</button>
+ <button id="movil">Usar en el móvil</button>
+</aside>
+<main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<dialog id="dimg" aria-label="Imagen ampliada"></dialog>
+<script>
+const $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const num=(x,d=2)=>x==null||Number.isNaN(+x)?'–':(+x).toFixed(d).replace('.',',');
+const main=$('#main'),dlg=$('#dlg'),dimg=$('#dimg');
+let actual=null,reloj=null,datos=null,turno=0;
+
+async function api(u,o={}){
+  const h={'X-App':'1'}; if(o.json){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
+  let r; try{r=await fetch(u,{...o,headers:h})}catch{throw Error('No hay conexión con la app del PC. Comprueba que sigue abierta.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(Error(d.error||'Algo ha fallado ('+r.status+').'),{datos:d});
+  return d;
+}
+const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const diaTxt=(d,l)=>new Date(d+'T12:00').toLocaleDateString('es-ES',l?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'short',day:'numeric',month:'short',...(d.slice(0,4)===hoy().slice(0,4)?{}:{year:'numeric'})});
+const corto=n=>n.replace(/^WhatsApp Video \d{4}-\d\d-\d\d at /,'').replace(/\((\d+)\)$/,' ($1)');
+const plural=n=>n+(n===1?' lanzamiento':' lanzamientos');
+// día que aparece en el título del vídeo
+function diaTitulo(n){for(const [r,o] of [[/(?<!\d)(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)(?!\d)/g,[1,2,3]],[/(?<!\d)(\d\d?)[-_. ](\d\d?)[-_. ](20\d\d)(?!\d)/g,[3,2,1]]])
+  for(const g of n.matchAll(r)){const [a,m,d]=o.map(k=>+g[k]),f=new Date(Date.UTC(a,m-1,d)),s=f.toISOString().slice(0,10);if(f.getUTCMonth()===m-1&&f.getUTCDate()===d&&s<=hoy())return s}return ''}
+// agrupa por día (el más reciente primero) y numera los lanzamientos en orden de título
+function porDias(l){const g={};l.forEach(x=>(g[x.dia]??=[]).push(x));return Object.keys(g).sort().reverse().map(d=>({dia:d,l:g[d].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}))}))}
+const fecha=f=>new Date(f).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+
+async function lista(){
+  const l=await api('/api/lanzamientos').catch(()=>null); if(!l)return [];
+  $('#lista').innerHTML=porDias(l).map(g=>`<h4>${diaTxt(g.dia)} <span>${plural(g.l.length)}</span></h4>`+g.l.map((x,i)=>`<button data-id="${x.id}" class="${x.id===actual?'on':''}"><b>${i+1}. ${esc(corto(x.nombre))}</b><span>${
+    x.estado==='listo'?(x.marca?num(x.marca)+' m':x.caida?'≈ '+num(x.caida,1)+' m':'analizado'):x.estado}</span></button>`).join('')).join('')||'<p class="suave">Aquí aparecerán tus lanzamientos.</p>';
+  $$('#lista button').forEach(b=>b.onclick=()=>ver(b.dataset.id));
+  return l;
+}
+const opcionesFps=v=>[['','Normal (30 o 60 fps)'],[120,'Cámara lenta, 120 fps'],[240,'Cámara lenta, 240 fps']].map(([a,t])=>`<option value="${a}" ${String(v??'')===String(a)?'selected':''}>${t}</option>`).join('');
+
+function nuevo(){
+  clearTimeout(reloj);actual=null;turno++;lista();
+  let A=[];
+  main.innerHTML=`<h1>Analizar un lanzamiento</h1>
+  <p class="suave" style="margin:8px 0 20px">Toma lateral, con el lanzador entero en el plano y los primeros metros del vuelo del peso.</p>
+  <form id="f"><label class="soltar" id="z"><strong id="n">Elige uno o varios vídeos, o arrástralos aquí</strong><span class="suave">mp4, mov, avi, mkv</span>
+  <input type="file" id="v" accept="video/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label>
+  <div id="vs"></div>
+  <div class="campos"><label>Estatura (m)<input id="a" inputmode="decimal" value="${esc(localStorage.altura||'1,80')}"></label>
+  <label>Cómo se grabó<select id="r">${opcionesFps('')}</select></label>
+  </div>
+  <button class="p" id="ok" disabled>Analizar</button><div id="s"></div><p class="error" id="e" role="alert"></p></form>`;
+  const z=$('#z');
+  const previo={dia:'',marca:''};       // lo que se escribe antes de elegir el vídeo pasa al primero
+  const pon=fs=>{A.push(...[...fs].map(f=>{const t=diaTitulo(f.name),x={f,dia:previo.dia||t,titulo:!previo.dia&&!!t,puesto:!!previo.dia,marca:previo.marca,e:''};previo.dia=previo.marca='';return x}));dibujar()};
+  const dibujar=()=>{$('#n').textContent=A.length?'Añadir más vídeos':'Elige uno o varios vídeos, o arrástralos aquí';$('#ok').disabled=!A.length;$('#ok').textContent=A.length>1?`Analizar ${A.length} vídeos`:'Analizar';
+    if(!A.length){$('#vs').innerHTML=`<div class="caja vid"><div><b>Datos del lanzamiento</b></div><label>¿De qué día es?<input type="date" id="pd" max="${hoy()}" value="${previo.dia}"></label><label>Marca real (m, opcional)<input id="pm" inputmode="decimal" placeholder="11,20" value="${esc(previo.marca)}"></label>
+     <p class="suave">Si dejas el día vacío, se toma del título del vídeo cuando lo lleve.</p></div>`;$('#pd').onchange=e=>previo.dia=e.target.value;$('#pm').oninput=e=>previo.marca=e.target.value;return}
+    $('#vs').innerHTML=A.map((x,i)=>`<div class="caja vid" data-i="${i}"><div><b>${esc(x.f.name)}</b><button type="button" class="l qu">Quitar</button>${x.e?`<p class="error" style="margin:0">${esc(x.e)}${x.rep?` <button type="button" class="l re">Ver</button>`:''}</p>`:''}</div>
+     <label>¿De qué día es?<input type="date" max="${hoy()}" value="${x.dia}" required></label><label>Marca real (m, opcional)<input class="mr" inputmode="decimal" placeholder="11,20" value="${esc(x.marca)}"></label>
+     <p class="suave">${x.puesto?'Comprueba el día y la marca antes de analizar.':x.titulo?'Día sacado del título. WhatsApp pone el día en que se envió o descargó: cámbialo si lanzaste otro día.':'El título no dice el día: ponlo tú.'}</p></div>`).join('');
+    $$('.vid').forEach(c=>{const x=A[c.dataset.i];$('input[type=date]',c).onchange=e=>x.dia=e.target.value;$('.mr',c).oninput=e=>x.marca=e.target.value;$('.qu',c).onclick=()=>{A.splice(c.dataset.i,1);dibujar()};if(x.rep)$('.re',c).onclick=()=>ver(x.rep)})};
+  dibujar();
+  $('#v').onchange=e=>{pon(e.target.files);e.target.value=''};
+  z.ondragover=e=>{e.preventDefault();z.classList.add('on')};z.ondragleave=()=>z.classList.remove('on');
+  z.ondrop=e=>{e.preventDefault();z.classList.remove('on');pon(e.dataTransfer.files)};
+  const subir=(x,alt,fps,k,n)=>new Promise(fin=>{const d=new FormData();d.append('altura',alt);d.append('fps_real',fps);d.append('marca',x.marca);d.append('dia',x.dia);d.append('video',x.f);
+    const r=new XMLHttpRequest();r.open('POST','/api/lanzamientos');r.setRequestHeader('X-App','1');
+    $('#s').innerHTML=`<p class="suave" style="margin-top:14px">Copiando el vídeo${n>1?` ${k} de ${n}`:''}…</p><progress max="1" value="0"></progress>`;
+    r.upload.onprogress=p=>{const b=$('#s progress');if(b)b.value=p.loaded/p.total};
+    r.onerror=()=>fin({e:'No se ha podido enviar. Comprueba que la app del PC sigue abierta.'});
+    r.onload=()=>{let j={};try{j=JSON.parse(r.response)}catch{} fin(r.status===200?{id:j.id}:{e:j.error||'No se ha podido guardar el vídeo.',rep:j.repetido})};r.send(d)});
+  $('#f').onsubmit=async e=>{
+    e.preventDefault();if(!A.length)return;localStorage.altura=$('#a').value;const yo=turno,alt=$('#a').value,fps=$('#r').value,L=[...A];$('#ok').disabled=true;
+    $$('.vid input,.vid button').forEach(b=>b.disabled=true);let ult=null;
+    for(const [k,x] of L.entries()){const r=await subir(x,alt,fps,k+1,L.length);if(r.id){ult=r.id;A=A.filter(y=>y!==x)}else Object.assign(x,r)}
+    if(turno!==yo)return lista();
+    if(!A.length)return ver(ult);$('#s').innerHTML=ult?'<p style="margin-top:14px">Los demás vídeos ya se están analizando.</p>':'';dibujar();lista()};
+}
+
+async function ver(id){
+  clearTimeout(reloj);const yo=++turno;actual=id;
+  let d;try{d=await api('/api/lanzamientos/'+id)}catch(e){if(yo===turno)main.innerHTML=`<p class="error">${esc(e.message)}</p>`;return}
+  if(yo!==turno)return;
+  lista();datos=d;const m=d.meta;
+  if(m.estado==='listo')return pintar(d);
+  if(m.estado==='error'){
+    main.innerHTML=`<h1>${esc(m.nombre)}</h1><p class="error">${esc(m.error)}</p>
+    <p style="margin:12px 0">Comprueba que la toma es lateral, que se te ve entero y que el vídeo incluye la salida del peso.</p>
+    <div class="fila"><button class="p" id="re">Cambiar datos y repetir</button><button id="bo">Borrar</button></div>`;
+    $('#re').onclick=ajustes;$('#bo').onclick=borrar;return}
+  if(!$('#prog')||$('#prog').dataset.id!==id)main.innerHTML=`<h1>${esc(m.nombre)}</h1><div class="caja" id="prog" data-id="${id}" style="margin-top:20px"><h3 id="pt"></h3>
+    <progress id="pb" max="1" style="margin:14px 0"></progress><p class="suave">Tarda unos minutos; más si es cámara lenta. Puedes seguir usando la app, pero no la cierres.</p></div>`;
+  $('#pt').textContent=m.paso||'Preparando';$('#pb').value=m.progreso||0;
+  reloj=setTimeout(()=>turno===yo&&ver(id),1500);
+}
+
+function pintar(d){
+  const {meta:m,informe:I,medidas:M,eventos:E}=d,f=M.fases,s=M.salida,c=M.caida,ok=d.salida_fiable;
+  const url=p=>`/archivos/${d.id}/${p}?v=${m.version||0}`;
+  const ficha=i=>d.imagenes.find(x=>x.startsWith(String(i+1).padStart(2,'0')+'_'));
+  const pr=I.errores.filter(e=>e.nivel==='principal'),le=I.errores.filter(e=>e.nivel!=='principal');
+  const seg=i=>num(d.fichas[i].frame/M.info.fps_archivo);
+  const cifra=(t,v,n)=>`<div><small>${t}</small><b>${v}</b><small>${n}</small></div>`;
+  const grados=x=>x==null?'–':Math.round(x)+'°';
+  const filas=[
+   ['Derecho → izquierdo en el suelo',num(f.t_Ron_Lon)+' s','0,10–0,20 s'],
+   ['Vuelo',E.vuelo_s==null?'–':E.vuelo_s<=0?'sin vuelo':num(E.vuelo_s)+' s','bajo y corto'],
+   ['Izquierdo → salida del peso',num(f.t_Lon_salida)+' s',''],
+   ['Subida de cadera antes del izquierdo',num(100*f.subida_cadera_antes_de_Lon_m,0)+' cm','menos de 3 cm'],
+   ['Rodilla derecha al pisar el centro',grados(f.rodilla_der_en_Ron),''],
+   ['Rodilla derecha al apoyar el izquierdo',grados(f.rodilla_der_en_Lon),'110–130°'],
+   ['Rodilla izquierda: apoyo → mínimo → salida',[f.rodilla_izq_en_Lon,f.rodilla_izq_min_Lon_a_salida,f.rodilla_izq_en_salida].map(grados).join(' → '),'sin doblarse'],
+   ['Tronco al apoyar el izquierdo',f.tronco_incl_en_Lon==null?'–':Math.abs(Math.round(f.tronco_incl_en_Lon))+'° '+(f.tronco_incl_en_Lon>0?'adelante':'atrás'),'vertical o algo atrás'],
+   ['Recorrido de la mano (aproximado)',num(f.recorrido_mano_m)+' m','1,41–1,69 m'],
+   ['Altura de salida',num(s.altura)+' m',M.referencia_altura_salida.map(x=>num(x)).join('–')+' m']];
+  main.innerHTML=`<div class="fila sep"><h1>${esc(corto(m.nombre))}</h1><span>${diaTxt(m.dia,1)}</span></div>
+  <p class="frase">${esc(I.resumen)}</p>
+  <div class="fila" style="margin-top:16px"><button id="rv" class="p">Revisar apoyos</button><button id="cl">${I.autor==='claude'?'Repetir la revisión con Claude':'Revisar con Claude'}</button>
+   <button id="aj">Cambiar datos</button><button id="me">${m.mejor?'Quitar como mejor del día':'Usar como mejor del día'}</button><span class="suave">${I.autor==='claude'?'Informe escrito por Claude':'Informe automático'}</span></div>
+  ${m.error?`<p class="error" role="alert">${esc(m.error)}</p>`:''}
+  <div class="cifras">${cifra('Derecho → izquierdo',num(f.t_Ron_Lon)+' s','objetivo 0,10–0,20')}${
+   cifra('Velocidad de salida',ok?num(s.v,1)+' m/s':'–',ok?'a '+num(s.altura)+' m de altura':'dato no fiable')}${
+   cifra('Ángulo de salida',ok?grados(s.angulo):'–',ok?'objetivo 34–39°':'dato no fiable')}${
+   cifra(c.marca_real?'Marca real':'Caída estimada',c.marca_real?num(c.marca_real)+' m':ok?num(c.marca_estimada,1)+' m':'–',ok?(c.marca_real?'estimada '+num(c.marca_estimada,1)+' m':'entre '+num(c.intervalo_90[0],1)+' y '+num(c.intervalo_90[1],1)):'dato no fiable')}</div>
+  ${I.dudas.length?`<div class="avisos"><b>Antes de fiarte de los datos</b><ul>${I.dudas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  <section><h2>Qué mejorar</h2>${pr.map(e=>`<article class="caja err" style="margin-top:14px"><div><h3>${esc(e.titulo)}</h3>
+    <p>${esc(e.que_pasa)}</p><p>${esc(e.importa)}</p><p><span class="suave">Causa probable:</span> ${esc(e.causa)}</p>
+    <p class="idea">${esc(e.correccion)}</p><p class="suave">Ejercicios</p><ul>${e.ejercicios.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div>${ficha(e.ficha)?`<img src="${url('anotadas/'+ficha(e.ficha))}" alt="${esc(d.fichas[e.ficha].titulo)}">`:''}<button class="l ir" data-i="${e.ficha}">Ver en el vídeo (${seg(e.ficha)} s)</button></div></article>`).join('')||'<p>Ningún error claro en las medidas. Mira las imágenes para lo que no se puede medir, como el giro del pie derecho.</p>'}
+   ${le.length?`<p style="margin-top:16px"><b>También:</b></p><ul>${le.map(e=>`<li>${esc(e.que_pasa)} ${esc(e.correccion)}</li>`).join('')}</ul>`:''}</section>
+  ${I.bien.length?`<section><h2>Qué haces bien</h2><ul>${I.bien.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
+  <section><h2>Fase a fase</h2>${d.imagenes[0]?`<img class="z" style="cursor:zoom-in;margin-bottom:12px" src="${url('anotadas/'+d.imagenes[0])}" alt="Resumen de cuatro fases">`:''}
+   <div class="tira">${d.imagenes.slice(1).map((x,i)=>`<button class="z"><img loading="lazy" src="${url('anotadas/'+x)}" alt="${esc(d.fichas[i]?.titulo)}"></button>`).join('')}</div></section>
+  <section><h2>Vídeo</h2><video id="vid" controls playsinline preload="metadata" src="/archivos/${d.id}/${m.video}" style="max-height:70vh"></video>
+   <div id="cen" style="margin-top:10px"><button id="sa">El peso sale en este instante</button> <span class="suave">Si la app ha analizado otro momento, pausa el vídeo justo en la salida y púlsalo.</span></div>
+   <p class="suave" id="nov" hidden>Windows no puede reproducir este formato aquí, pero el análisis no se ve afectado.</p></section>
+  <section><h2>Datos medidos</h2><div class="tabla"><table><tr><th>Medida</th><th>Tú</th><th>Referencia</th></tr>${filas.map(r=>`<tr>${r.map(x=>`<td>${x.includes('–')&&/^–/.test(x)?'–':x}</td>`).join('')}</tr>`).join('')}</table></div></section>
+  <section><h2>Salida y caída</h2>${ok?`<p>Con ${num(s.v,1)} m/s, ${grados(s.angulo)} y ${num(s.altura)} m de altura, el peso caería a unos <b>${num(c.marca_estimada)} m</b> (entre ${num(c.intervalo_90[0],1)} y ${num(c.intervalo_90[1],1)}).${c.marca_real?` Diferencia con tu marca: ${num(c.diferencia_con_real)} m.`:''}${c.marcas_usadas?` Estimación ajustada con ${c.marcas_usadas===1?'una marca real tuya':c.marcas_usadas+' marcas reales tuyas'}.`:' Apunta la marca real en «Cambiar datos» y la app irá afinando la estimación.'}</p>
+   <div class="tabla" style="margin:14px 0"><table><tr><th>¿Y si…?</th><th>Cambio en la marca</th></tr>${Object.entries(M.y_si).filter(([k])=>!k.startsWith('angulo')).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v>0?'+':''}${num(v)} m</td></tr>`).join('')}</table></div>`:'<p style="margin-bottom:14px">Con este vídeo no se puede medir la salida de forma fiable. Arriba tienes el motivo.</p>'}
+   <button id="mp">Marcar el peso a mano</button>${d.trayectoria?`<img class="z" style="cursor:zoom-in;margin-top:14px;max-height:75vh" src="${url('trayectoria.jpg')}" alt="Trayectoria del peso">`:''}</section>
+  <section class="fila">${d.local?'<button id="ab">Abrir la carpeta con las imágenes</button>':''}<button id="bo">Borrar lanzamiento</button></section>`;
+  $$('img.z,button.z img,.err img').forEach(i=>(i.closest('button')||i).onclick=()=>{dimg.innerHTML=`<img src="${i.src}" alt="${i.alt}">`;dimg.showModal()});
+  const v=$('#vid');v.onerror=()=>{v.hidden=true;$('#cen').hidden=true;$('#nov').hidden=false};$('#sa').onclick=()=>enviar({segundo:v.currentTime},$('#sa'));
+  $$('.ir').forEach(b=>b.onclick=()=>{v.pause();v.currentTime=d.fichas[b.dataset.i].frame/M.info.fps_archivo;v.scrollIntoView({block:'center'})});
+  $('#rv').onclick=apoyos;$('#aj').onclick=ajustes;$('#me').onclick=async e=>{e.target.disabled=true;try{await api(`/api/lanzamientos/${d.id}/mejor`,{method:'POST',json:{mejor:!m.mejor}});ver(d.id)}catch(x){dialogo('<h2>No se ha podido guardar</h2><button class="x">Cerrar</button>');$('#de').textContent=x.message;e.target.disabled=false}};$('#mp').onclick=marcar;$('#bo').onclick=borrar;$('#cl').onclick=claude;
+  if($('#ab'))$('#ab').onclick=()=>api(`/api/lanzamientos/${d.id}/abrir`,{method:'POST'});
+}
+dimg.onclick=()=>dimg.close();
+
+function dialogo(html){dlg.innerHTML=html+'<p class="error" id="de" role="alert"></p>';if(!dlg.open)dlg.showModal();$$('.x',dlg).forEach(b=>b.onclick=()=>dlg.close())}
+async function enviar(json,b){if(b)b.disabled=true;try{await api(`/api/lanzamientos/${datos.id}/recalcular`,{method:'POST',json});dlg.close();main.innerHTML='';ver(datos.id)}catch(e){if(b)b.disabled=false;if(!dlg.open)dialogo('<h2>No se ha podido recalcular</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message}}
+
+function apoyos(){
+  const F=datos.fotogramas,cerca=x=>F.reduce((a,b,i)=>Math.abs(b-x)<Math.abs(F[a]-x)?i:a,0);
+  const T={loff:['Despega el izquierdo','Último fotograma con el izquierdo atrás en el suelo'],ron:['Apoya el derecho','Primer fotograma con el derecho en el centro'],lon:['Apoya el izquierdo','Primer fotograma con el izquierdo en el contenedor'],suelta:['Sale el peso','El peso acaba de dejar los dedos']};
+  const pos={};for(const k in T)pos[k]=cerca(datos.eventos[k]??datos.eventos.ron);
+  dialogo(`<h2>Revisar apoyos</h2><p>De estos cuatro momentos salen casi todas las medidas. Si alguno no cuadra con la imagen, muévelo y recalcula.</p>
+  <div class="evs">${Object.entries(T).map(([k,t])=>`<div data-k="${k}"><h3>${t[0]}</h3><p class="suave" style="min-height:42px">${t[1]}</p><div class="rec"><img alt="${t[0]}"></div><div class="fila"><button data-d="-1" aria-label="Fotograma anterior">◀</button><span></span><button data-d="1" aria-label="Fotograma siguiente">▶</button></div></div>`).join('')}</div>
+  <div class="fila"><button class="p" id="rc">Recalcular</button><button class="x">Cancelar</button></div>`);
+  const encuadrar=(im,n)=>{const b=datos.cuerpos[n],r=im.parentElement;if(!b||!im.naturalWidth)return;const z=r.clientHeight/(b[2]*1.35);
+    im.style.width=im.naturalWidth*z+'px';im.style.left=r.clientWidth/2-b[0]*z+'px';im.style.top=r.clientHeight*.9-b[1]*z+'px'};
+  $$('[data-k]',dlg).forEach(c=>{const k=c.dataset.k,pon=()=>{const n=F[pos[k]];$('img',c).onload=()=>encuadrar($('img',c),n);$('img',c).src=`/archivos/${datos.id}/esqueleto/p_${String(n).padStart(4,'0')}.jpg`;$('span',c).textContent=n};
+    $('img',c).onclick=()=>{dimg.innerHTML=`<img src="${$('img',c).src}" alt="">`;dimg.showModal()};
+    $$('[data-d]',c).forEach(b=>b.onclick=()=>{pos[k]=Math.max(0,Math.min(F.length-1,pos[k]+ +b.dataset.d));pon()});pon()});
+  $('#rc').onclick=()=>enviar({eventos:Object.fromEntries(Object.entries(pos).map(([k,i])=>[k,F[i]]))});
+}
+
+function marcar(){
+  const F=datos.fotogramas.filter(x=>x>datos.eventos.suelta);
+  if(F.length<4)return dialogo('<h2>Marcar el peso</h2><p>El vídeo termina demasiado pronto: hacen falta al menos 4 fotogramas después de la salida.</p><button class="x">Cerrar</button>');
+  const P={};let i=0;
+  dialogo(`<h2>Marcar el peso en vuelo</h2><p>Toca el centro del peso en cada fotograma; pasa solo al siguiente. Hacen falta al menos 4, mejor 8 o más.</p>
+  <div class="marcar"><img alt="Fotograma del vuelo" draggable="false"><i hidden></i></div>
+  <div class="fila"><button id="an" aria-label="Fotograma anterior">◀</button><span id="nf"></span><button id="sg">Saltar ▶</button><button class="p" id="rc">Recalcular</button><button class="x">Cancelar</button></div>`);
+  const im=$('.marcar img'),pt=$('.marcar i');
+  const pon=()=>{im.src=`/archivos/${datos.id}/esqueleto/f_${String(F[i]).padStart(4,'0')}.jpg`;const p=P[F[i]];pt.hidden=!p;if(p){pt.style.left=p[2]*100+'%';pt.style.top=p[3]*100+'%'}
+    $('#nf').textContent=`${i+1} de ${F.length} · ${Object.keys(P).length} marcados`;$('#rc').disabled=Object.keys(P).length<4};
+  im.onclick=e=>{const r=im.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;P[F[i]]=[x*im.naturalWidth,y*im.naturalHeight,x,y];if(i<F.length-1)i++;pon()};
+  $('#an').onclick=()=>{i=Math.max(0,i-1);pon()};$('#sg').onclick=()=>{i=Math.min(F.length-1,i+1);pon()};
+  $('#rc').onclick=()=>enviar({peso:Object.entries(P).map(([f,p])=>[+f,p[0],p[1]])});pon();
+}
+
+function ajustes(){
+  const m=datos.meta;
+  dialogo(`<h2>Cambiar datos</h2><div class="campos"><label>Día del lanzamiento<input id="d2" type="date" max="${hoy()}" value="${m.dia}"></label><label>Estatura (m)<input id="a2" inputmode="decimal" value="${num(m.altura)}"></label>
+  <label>Cómo se grabó<select id="r2">${opcionesFps(m.fps_real)}</select></label><label>Marca real en metros<input id="m2" inputmode="decimal" value="${m.marca?num(m.marca):''}"></label></div>
+  <p class="suave" style="margin-bottom:16px">El día y la marca se guardan al momento. Si cambias cómo se grabó, el análisis empieza de cero.</p>
+  <div class="fila"><button class="p" id="g">Guardar</button><button class="x">Cancelar</button></div>`);
+  $('#g').onclick=()=>enviar({dia:$('#d2').value,altura:$('#a2').value,fps_real:$('#r2').value,marca:$('#m2').value});
+}
+function borrar(){
+  dialogo(`<h2>¿Borrar «${esc(datos.meta.nombre)}»?</h2><p style="margin-bottom:16px">Se borran el análisis y la copia del vídeo que guarda la app. Tu vídeo original no se toca.</p><div class="fila"><button class="p" id="si">Borrar</button><button class="x">Cancelar</button></div>`);
+  $('#si').onclick=async()=>{try{await api('/api/lanzamientos/'+datos.id,{method:'DELETE'});dlg.close();nuevo()}catch(e){$('#de').textContent=e.message}};
+}
+async function claude(){
+  dialogo(`<h2>Revisar con Claude</h2><p>Claude mira las imágenes, corrige los apoyos si están mal y escribe el informe. Se envían a Anthropic los fotogramas y las medidas, no el vídeo, y gasta de tu suscripción de Claude.</p>
+  <div class="fila" style="margin-top:16px"><button class="p" id="si">Empezar</button><button class="x">Cancelar</button></div>`);
+  $('#si').onclick=async()=>{$('#si').disabled=true;$('#si').textContent='Comprobando tu sesión…';try{await api(`/api/lanzamientos/${datos.id}/claude`,{method:'POST'});dlg.close();main.innerHTML='';ver(datos.id)}
+   catch(e){if(e.message!=='sin_sesion'){$('#de').textContent=e.message;$('#si').disabled=false;$('#si').textContent='Empezar';return}
+    dialogo(`<h2>Falta iniciar sesión en Claude</h2><p>${e.datos.instalado?'Hazlo una sola vez en el PC: abre PowerShell, escribe este comando y entra con tu cuenta.':'Primero instala Claude Code en el PC y después inicia sesión con este comando.'}</p>
+    <p style="margin:14px 0"><code>claude auth login</code></p><p>Después vuelve aquí y pulsa otra vez «Revisar con Claude».</p><div style="margin-top:16px"><button class="x">Entendido</button></div>`)}};
+}
+async function comparar(){
+  clearTimeout(reloj);actual=null;turno++;const yo=turno,l=await lista();if(yo!==turno)return;
+  const med=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((p,c)=>p+c)/v.length:null},mej=a=>{const v=a.map(x=>x.marca).filter(Boolean);return v.length?Math.max(...v):null};
+  const G=porDias(l),top=mej(l),mes=hoy().slice(0,7),este=l.filter(x=>x.dia.startsWith(mes)).length;
+  const c=(t,v,n)=>`<div><small>${t}</small><b>${v}</b><small>${n}</small></div>`;
+  main.innerHTML=`<h1>Días</h1>`+(l.length?`<div class="cifras">${c('Días de lanzamiento',G.length,'con vídeo analizado')}${c('Lanzamientos',l.length,este+' este mes')}${c('Mejor marca',top?num(top)+' m':'–',top?diaTxt(l.find(x=>x.marca===top).dia):'apunta tus marcas reales')}${c('Derecho → izquierdo',num(med(G[0].l,'t'))+' s','media del último día')}</div>
+  <section><h2>Por días</h2><div class="tabla"><table><tr><th>Día</th><th>Lanzamientos</th><th>Mejor marca</th><th>Derecho → izquierdo (media)</th><th>Velocidad (media)</th></tr>${G.map(g=>`<tr><td>${diaTxt(g.dia)}</td><td>${g.l.length}</td><td>${mej(g.l)?num(mej(g.l))+' m':'–'}</td><td>${med(g.l,'t')==null?'–':num(med(g.l,'t'))+' s'}</td><td>${med(g.l,'v')==null?'–':num(med(g.l,'v'),1)+' m/s'}</td></tr>`).join('')}</table></div>
+  <p class="suave" style="margin-top:8px">Busca que baje el tiempo entre apoyos y suba la velocidad. La velocidad solo cuenta los vídeos en lateral.</p></section>
+  ${G.map(g=>`<section><h2>${diaTxt(g.dia,1)}</h2><div class="tabla"><table><tr><th>Lanzamiento</th><th>Derecho → izquierdo</th><th>Velocidad</th><th>Ángulo</th><th>Marca</th><th>Lo primero a trabajar</th></tr>${g.l.map((x,i)=>`<tr><td><button class="l" data-id="${x.id}" style="padding:0;min-height:0;text-align:left">${i+1}. ${esc(corto(x.nombre))}</button></td><td>${x.t==null?'–':num(x.t)+' s'}</td><td>${x.v?num(x.v,1)+' m/s':'–'}</td><td>${x.angulo?Math.round(x.angulo)+'°':'–'}</td><td>${x.marca?num(x.marca)+' m':x.caida?'≈ '+num(x.caida,1)+' m':'–'}</td><td>${esc(x.estado==='listo'?x.foco||'Nada claro':x.estado)}</td></tr>`).join('')}</table></div></section>`).join('')}`:'<p style="margin-top:14px">Todavía no hay lanzamientos analizados.</p>');
+  $$('[data-id]',main).forEach(b=>b.onclick=()=>ver(b.dataset.id));
+}
+// ---------- evolución: el mejor lanzamiento de cada entrenamiento
+// margen: diferencia que ya no se puede achacar al error de medida. banda: objetivo de modelo_ideal.md
+const PAR=[
+ {k:'marca',t:'Marca',u:'m',d:2,sube:1,margen:.7,val:x=>x.marca??x.caida,nota:x=>x.marca?'real':'estimada'},
+ {k:'t',t:'Derecho → izquierdo',u:'s',d:2,banda:[.1,.2],margen:.04},
+ {k:'v',t:'Velocidad de salida',u:'m/s',d:1,sube:1,margen:.4},
+ {k:'angulo',t:'Ángulo de salida',u:'°',d:0,banda:[34,39],margen:2.5},
+ {k:'rodilla',t:'Rodilla derecha al apoyar el izquierdo',u:'°',d:0,banda:[110,130],margen:8},
+ {k:'cede',t:'Lo que cede la rodilla izquierda',u:'°',d:0,banda:[0,10],margen:8},
+ {k:'subida',t:'Subida de cadera antes del izquierdo',u:'cm',d:0,banda:[0,3],margen:2},
+ {k:'recorrido',t:'Recorrido de la mano',u:'m',d:2,sube:1,banda:[1.41,1.69],margen:.15}];
+const valor=(p,x)=>{const v=p.val?p.val(x):x[p.k];return v??null};
+const uni=(p,v)=>num(v,p.d)+(p.u==='°'?'°':' '+p.u);
+// mejor del día: el elegido a mano; si no, la mayor marca real; si no, la mayor caída estimada; si no, el apoyo más rápido
+function mejorDe(l){const ok=l.filter(x=>x.estado==='listo'),max=(a,f)=>a.reduce((p,c)=>f(c)>f(p)?c:p);let a;
+  if((a=ok.filter(x=>x.mejor)).length)return{x:a[0],por:'elegido por ti'};
+  if((a=ok.filter(x=>x.marca)).length)return{x:max(a,x=>x.marca),por:'mayor marca real'};
+  if((a=ok.filter(x=>x.caida)).length)return{x:max(a,x=>x.caida),por:'mayor caída estimada'};
+  if((a=ok.filter(x=>x.t!=null)).length)return{x:max(a,x=>-x.t),por:'apoyo más rápido (no hay marca ni vídeo lateral)'};
+  return null}
+function cambio(p,a,b){const va=valor(p,a),vb=valor(p,b);if(va==null||vb==null)return null;
+  const dif=va-vb,mg=p.k==='marca'&&a.marca&&b.marca?.05:p.margen,nota=v=>p.sube?v:-Math.max(0,p.banda[0]-v,v-p.banda[1]),s=nota(va)-nota(vb);
+  const r=Math.abs(dif)<mg?0:Math.abs(s)<1e-9?0:Math.sign(s);
+  return{dif,r,txt:(+Math.abs(dif).toFixed(p.d)?(dif>0?'+':'−'):'')+uni(p,Math.abs(dif)),pal:r>0?'▲ Mejor':r<0?'▼ Peor':Math.abs(dif)<mg?'= Sin cambio claro':'= En objetivo'}}
+const fechaC=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',...(d.slice(0,4)===hoy().slice(0,4)?{}:{year:'2-digit'})});
+
+function grafica(p,E){
+  const W=280,H=170,L=40,R=22,T=18,Bt=28,P=E.map((e,i)=>({i,e,v:valor(p,e.x)})).filter(q=>q.v!=null);if(!P.length)return'<p class="suave vacia">Sin datos fiables todavía.</p>';
+  const vs=P.map(q=>q.v).concat(p.banda||[]);let a=Math.min(...vs),b=Math.max(...vs);const m=Math.max((b-a)*.18,p.margen*.8);a=p.banda&&p.banda[0]===0?0:a-m*1.7;b+=m;
+  const bruto=(b-a)/4,e10=10**Math.floor(Math.log10(bruto)),paso=[1,2,2.5,5,10].map(k=>k*e10).find(k=>k>=bruto),dec=Math.max(0,Math.min(2,paso>=1&&paso%1===0?0:paso*10%1<1e-9?1:2));
+  const x=i=>E.length<2?(L+W-R)/2:L+10+i*(W-L-R-10)/(E.length-1),y=v=>T+(b-v)/(b-a)*(H-T-Bt);let g='';
+  if(p.banda){const y1=Math.max(T,y(p.banda[1])),y0=Math.min(H-Bt,y(p.banda[0]));g+=`<rect class="banda" x="${L}" y="${y1}" width="${W-L-R+12}" height="${Math.max(2,y0-y1)}"/>`}
+  for(let v=Math.ceil(a/paso-1e-9)*paso;v<=b;v+=paso)g+=`<line class="reja" x1="${L}" x2="${W-R+12}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${num(v,dec)}</text>`;
+  const cada=Math.ceil(E.length/4);E.forEach((e,i)=>{if((E.length-1-i)%cada===0)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${fechaC(e.dia)}</text>`});
+  g+=`<polyline class="linea" points="${P.map(q=>x(q.i)+','+y(q.v)).join(' ')}"/>`;
+  P.forEach(q=>{g+=`<circle class="punto${p.k==='marca'&&!q.e.x.marca?' hueco':''}" cx="${x(q.i)}" cy="${y(q.v)}" r="4.5"/>`});
+  const u=P[P.length-1],pr=P[P.length-2],arr=y(u.v)-12<T||(pr&&pr.v>u.v&&y(u.v)+20<H-Bt)?20:-11;g+=`<text class="val" x="${Math.min(x(u.i),W-4)}" y="${y(u.v)+arr}" text-anchor="${u.i===E.length-1&&E.length>1?'end':'middle'}">${uni(p,u.v)}</text>`;
+  const an=E.length<2?W-L-R:(W-L-R)/(E.length-1);
+  P.forEach(q=>{g+=`<rect class="toca" tabindex="0" data-tip="${esc(diaTxt(q.e.dia)+': '+uni(p,q.v)+(p.nota?' ('+p.nota(q.e.x)+')':''))}" aria-label="${esc(diaTxt(q.e.dia)+': '+uni(p,q.v))}" x="${Math.max(0,x(q.i)-an/2)}" y="0" width="${Math.min(W,x(q.i)+an/2)-Math.max(0,x(q.i)-an/2)}" height="${H-Bt}"/>`});
+  return`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(p.t)} en cada entrenamiento">${g}</svg>`}
+
+async function evolucion(){
+  clearTimeout(reloj);actual=null;const yo=++turno,l=await lista();if(yo!==turno)return;
+  const E=porDias(l).map(g=>({dia:g.dia,n:g.l.length,...(mejorDe(g.l)||{})})).filter(e=>e.x).reverse();
+  if(!E.length){main.innerHTML='<h1>Evolución</h1><p style="margin-top:14px">Todavía no hay lanzamientos analizados.</p>';return}
+  const modo=localStorage.evoModo==='primero'?'primero':'anterior',ult=E[E.length-1];
+  // con quién se compara: el entrenamiento anterior (o el primero) que tenga ese dato
+  const ref=(p,i)=>{const c=E.slice(0,i).filter(e=>valor(p,e.x)!=null);return c.length?(modo==='primero'?c[0]:c[c.length-1]):null};
+  const C=PAR.map(p=>{const r=ref(p,E.length-1);return{p,r,c:r&&cambio(p,ult.x,r.x)}}),dice=r=>C.filter(q=>q.c&&Math.sign(q.c.r)===r).map(q=>q.p.t.toLowerCase());
+  const fr=E.length<2?'Este es tu primer entrenamiento. Cuando analices lanzamientos de otro día, aquí verás qué cambia.':[[1,'Mejora'],[-1,'Empeora'],[0,'Sin cambio claro']].map(([r,t])=>dice(r).length?`<b>${t}:</b> ${esc(dice(r).join(', '))}.`:'').filter(Boolean).join(' ')||'Aún no hay ningún parámetro medido en dos entrenamientos: hacen falta vídeos laterales.';
+  const cl=c=>c.r>0?'sube':c.r<0?'baja':'suave',faltan=E.filter(e=>!e.x.lateral).length;
+  main.innerHTML=`<h1>Evolución por entrenamiento</h1><p class="suave" style="margin:8px 0 0">De cada día se compara solo el mejor lanzamiento. Último entrenamiento: ${diaTxt(ult.dia,1)}.</p>
+  <p class="frase">${fr}</p>
+  ${E.length>2?`<label style="max-width:280px;margin-top:16px">Comparar con<select id="mo"><option value="anterior">el entrenamiento anterior</option><option value="primero" ${modo==='primero'?'selected':''}>el primer entrenamiento</option></select></label>`:''}
+  <div class="graf">${C.map(({p,r,c})=>{const v=valor(p,ult.x);return`<article class="caja"><h3>${p.t}</h3><p class="cab"><b>${v==null?'–':uni(p,v)}</b> ${c?`<span class="${cl(c)}">${c.pal}</span> <span class="suave">${c.txt} frente al ${fechaC(r.dia)}</span>`:`<span class="suave">${v==null?'sin dato fiable el último día':'sin otro día con qué comparar'}</span>`}</p>${grafica(p,E)}<p class="suave pie">${p.k==='marca'?'● real  ○ estimada por la app':p.banda?`Franja: objetivo ${num(p.banda[0],p.d)}–${uni(p,p.banda[1])}`:'Cuanto más, mejor'}</p></article>`}).join('')}</div>
+  ${faltan?`<div class="avisos">${faltan===1?'En un día el vídeo elegido no es':'En '+faltan+' días el vídeo elegido no es'} lateral: de ahí solo se usa el tiempo entre apoyos. Para comparar todo, graba siempre en lateral.</div>`:''}
+  <section><h2>Tabla de diferencias</h2><div class="tabla"><table class="evo"><tr><th>Entrenamiento</th>${PAR.map(p=>`<th>${p.t}</th>`).join('')}</tr>${E.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<tr><td><b>${diaTxt(e.dia)}</b><br><button class="l" data-id="${e.x.id}">${esc(corto(e.x.nombre))}</button><br><span class="suave">${e.n>1?`de ${e.n}: `:''}${e.por}</span></td>${PAR.map(p=>{const v=valor(p,e.x),r=ref(p,i),c=r&&v!=null&&cambio(p,e.x,r.x);return`<td>${v==null?'–':uni(p,v)}${p.k==='marca'&&v!=null&&!e.x.marca?' <span class="suave">est.</span>':''}${c?`<br><span class="${cl(c)} dif">${c.pal[0]} ${c.txt}</span>`:''}</td>`}).join('')}</tr>`).join('')}</table></div>
+  <p class="suave" style="margin-top:10px">▲ mejor, ▼ peor, = sin cambio claro: la diferencia es menor que el margen de error de la medida, o los dos días están dentro del objetivo. Si el mejor del día no es el que toca, ábrelo y pulsa «Usar como mejor del día».</p></section><div id="tip" role="status" hidden></div>`;
+  $$('[data-id]',main).forEach(b=>b.onclick=()=>ver(b.dataset.id));if($('#mo'))$('#mo').onchange=e=>{localStorage.evoModo=e.target.value;evolucion()};
+  const tip=$('#tip');$$('.toca').forEach(r=>{const on=()=>{const b=r.getBoundingClientRect();tip.textContent=r.dataset.tip;tip.hidden=false;tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,b.left+b.width/2-tip.offsetWidth/2))+'px';tip.style.top=Math.max(8,b.top-tip.offsetHeight+6)+'px'},off=()=>tip.hidden=true;
+    r.onpointerenter=r.onfocus=r.onclick=on;r.onpointerleave=r.onblur=off});
+}
+async function movil(){
+  dialogo('<h2>Usar en el móvil</h2><p>Abriendo el acceso…</p>');
+  try{const r=await api('/api/movil',{method:'POST',json:{activo:true}});
+   dialogo(`<h2>Usar en el móvil</h2><div class="fila" style="align-items:flex-start;gap:24px"><div id="qr">${r.qr}</div><div style="flex:1;min-width:260px"><ol style="margin:0;padding-left:20px"><li>Conecta el móvil a la misma wifi que este PC.</li><li>Escanea el código con la cámara.</li><li>En el menú del navegador, elige «Añadir a pantalla de inicio».</li></ol>
+   <p class="suave" style="margin-top:12px">Si Windows pregunta por el cortafuegos, permite solo redes privadas. El código da acceso a tus vídeos: no lo compartas y úsalo solo en tu wifi.</p></div></div>
+   <div class="fila" style="margin-top:18px"><button class="p x">Listo</button><button id="of">Cerrar el acceso del móvil</button></div>`);
+   $('#of').onclick=async()=>{await api('/api/movil',{method:'POST',json:{activo:false}});dlg.close()}}
+  catch(e){dialogo('<h2>Usar en el móvil</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message}
+}
+$('#movil').hidden=!['127.0.0.1','localhost'].includes(location.hostname);$('#nuevo').onclick=nuevo;$('#evo').onclick=comparar;$('#prog').onclick=evolucion;$('#movil').onclick=movil;nuevo();
+</script>
+</body>
+</html>
