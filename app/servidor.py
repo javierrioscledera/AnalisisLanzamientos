@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Servidor local de la app: recibe el vídeo, lanza el análisis y guarda los resultados.
 
 Solo escucha en este PC. El acceso desde el móvil se abre al pulsar el botón de la app y pide una clave.

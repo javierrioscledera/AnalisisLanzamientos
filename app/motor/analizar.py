@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Análisis completo de un lanzamiento de peso en lateral, con un solo comando.
 
 Uso:

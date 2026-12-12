@@ -8,6 +8,8 @@ Aplicación de escritorio que convierte un vídeo lateral de un lanzamiento de p
 biomecánicas, un informe de entrenador y un seguimiento entre entrenamientos. Todo se calcula en el propio PC, sin GPU
 y sin subir el vídeo a ningún sitio.
 
+**Autor:** Javier Ríos Cledera ([@javierrioscledera](https://github.com/javierrioscledera))
+
 > **In short:** a local desktop app that turns a side-view shot put video into biomechanical measurements (release
 > speed, angle, height, foot-contact timing), coaching feedback and progress tracking. It combines YOLO pose
 > estimation, optical-flow camera stabilisation and projectile physics, and is tested end to end against a synthetic
@@ -127,8 +129,10 @@ pytest
 - «Revisar con Claude» es opcional: al pulsarlo, las imágenes y medidas de ese lanzamiento se envían a Claude mediante
   Claude Code. Sin pulsarlo no sale nada del PC.
 
-## Licencia
+## Autor y licencia
 
-[AGPL-3.0](LICENSE), la misma que [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), del que depende el
+© 2026 Javier Ríos Cledera.
+
+Publicado con licencia [AGPL-3.0](LICENSE), la misma que [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), del que depende el
 proyecto. Las fuentes DejaVu tienen [su propia licencia](app/motor/fuentes/LICENSE_DEJAVU.txt). Las referencias
 biomecánicas están citadas en [`modelo_ideal.md`](app/motor/modelo_ideal.md).
