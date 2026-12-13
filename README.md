@@ -1,6 +1,6 @@
 # Análisis de lanzamiento de peso y disco por vídeo
 
-[![Pruebas](https://github.com/javierrioscledera/analisis-lanzamiento-peso/actions/workflows/ci.yml/badge.svg)](https://github.com/javierrioscledera/analisis-lanzamiento-peso/actions/workflows/ci.yml)
+[![Pruebas](https://github.com/javierrioscledera/AnalisisLanzamientos/actions/workflows/ci.yml/badge.svg)](https://github.com/javierrioscledera/AnalisisLanzamientos/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-blue)
 [![Licencia AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-green)](LICENSE)
 
@@ -38,8 +38,8 @@ y sin subir el vídeo a ningún sitio.
 La demo genera un lanzador sintético, así que no hace falta grabar nada ni descargar modelos. Tarda unos minutos:
 
 ```bash
-git clone https://github.com/javierrioscledera/analisis-lanzamiento-peso.git
-cd analisis-lanzamiento-peso
+git clone https://github.com/javierrioscledera/AnalisisLanzamientos.git
+cd AnalisisLanzamientos
 pip install -r requirements-dev.txt
 python demo/generar.py --abrir      # y abre http://127.0.0.1:8765
 ```
