@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Entrenador automático: convierte las medidas en un informe con los criterios de modelo_ideal.md.
 
 No necesita internet. Devuelve el mismo formato que la revisión con Claude (revision_claude.py):
@@ -19,6 +21,7 @@ EJ = {
                   'Lanzamientos con 6 kg cuidando la línea peso-cuello-codo'],
     'angulo': ['Lanzar por encima de una referencia (cuerda o listón a 3–4 m)',
                'Trabajar el empuje de piernas hacia arriba y adelante'],
+    'velocidad': ['Lanzamientos con implementos ligeros (6 kg)', 'Pliometría', 'Levantamientos olímpicos'],
     'posicion': ['Lanzamientos desde posición de fuerza con pausa abajo', 'Medio giro con pausa'],
 }
 
@@ -40,8 +43,19 @@ def tiempo_fiable(t, ev):
     return bool(ev.get('manual')) or not (ev.get('dudoso') or (ev.get('cambios_lado', 0) >= 8 and t <= .2))
 
 
+def caida(m):
+    """La caída que da por principal la skill: la ajustada con las marcas reales, si la hay."""
+    c = dict(m['caida'])
+    k = c.get('calibrada')
+    if k:
+        c.update(marca_estimada=k['marca'], intervalo_90=k['intervalo_90'], marcas_usadas=k['pares'], sin_ajustar=c['marca_estimada'])
+    return c
+
+
 def salida_fiable(m, ev):
     s = m['salida']
+    if 'perfil' in m:                       # decide la skill; los avisos se enseñan aparte
+        return m['caida'].get('valida', True) and 'solo la mano' not in s['fuente'] and not s.get('aviso_fps')
     return lateral(ev) and 'solo la mano' not in s['fuente'] and not s.get('avisos') and not s.get('aviso_fps')
 
 
@@ -64,6 +78,11 @@ def dudas(m, ev):
     elif lateral(ev) and s.get('puntos_usados', 0) < 8:
         d.append(f'Solo hay {s["puntos_usados"]} puntos del peso en vuelo: la velocidad y el ángulo son orientativos.')
     d += s.get('avisos', [])
+    c = m.get('caida') or {}
+    if c.get('valida') is False and lateral(ev):
+        d.append('Distancia no calculada: ' + c['motivo'])
+    elif c.get('orientativa'):
+        d.append(c['aviso'])
     t = m['fases'].get('t_Ron_Lon')
     if t is not None and not 0 < t <= 0.5:
         d.append(f'El tiempo entre apoyos sale {n(t)} s, que no es normal: corrígelo en «Revisar apoyos».')
@@ -101,16 +120,27 @@ def informe(m, ev, altura):
     # 1. R-on -> L-on
     t = f.get('t_Ron_Lon')
     if tiempo_fiable(t, ev):
-        if t > 0.2:
-            falla(4 if t > 0.25 else 1.5, TRANSICION, 'El pie izquierdo tarda en llegar',
+        if t > 0.28:
+            falla(4, TRANSICION, 'El pie izquierdo tarda en llegar',
                   f'Entre el apoyo del derecho en el centro y el del izquierdo en el contenedor pasan {n(t)} s. '
-                  'La referencia es 0,10–0,20 s.',
+                  'En élite son 0,22–0,24 s; más de 0,28 s es esperar demasiado.',
                   'Mientras esperas al izquierdo el peso pierde velocidad y la cadera se adelanta sin apoyo contra el que empujar.',
                   'Lo habitual es que la pierna izquierda vaya pasiva o abierta en el aire, en vez de recogida junto a la derecha.',
                   'Piensa «ta-tá»: nada más pisar con el derecho, clava el izquierdo.', 'izquierdo_tarde',
                   f'Izquierdo tarde: {n(t)} s')
-        else:
+        elif t <= 0.25:
             acierta(TRANSICION, f'El izquierdo llega rápido: {n(t)} s después del derecho.', f'Izquierdo rápido: {n(t)} s')
+
+    # 1b. L-on -> salida
+    te = f.get('t_Lon_salida')
+    if te is not None and 0.2 <= te <= .6 and (ev.get('manual') or not ev.get('dudoso')):
+        falla(3.5, EMPUJE, 'El empuje final es lento',
+              f'Desde que apoya el izquierdo hasta que sale el peso pasan {n(te)} s; en élite son 0,10–0,12 s.',
+              'En el último doble apoyo se gana el 86–90 % de la velocidad, y más en un lanzador compacto: si dura 0,20 s o más, se pierde.',
+              'Suele venir de entrar al centro con una zancada larga y quedarte «sentado» atrás.',
+              'En cuanto notes el izquierdo en el suelo, dispara: piernas y cadera de golpe.', 'velocidad', f'Empuje lento: {n(te)} s')
+    elif te is not None and 0 < te <= .14 and (ev.get('manual') or not ev.get('dudoso')):
+        acierta(EMPUJE, f'Empuje final rápido: {n(te)} s.', f'Empuje rápido: {n(te)} s')
 
     # 2. Se levanta antes de L-on
     sub = f.get('subida_cadera_antes_de_Lon_m')

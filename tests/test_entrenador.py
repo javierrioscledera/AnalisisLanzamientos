@@ -5,7 +5,7 @@ def medidas(**fases):
     return dict(
         info=dict(fps_real=60, camara_px=0), escala=dict(diferencia_relativa=.02),
         salida=dict(v=10., angulo=36., altura=2.1, fuente='marcado a mano', puntos_usados=12, avisos=[]),
-        fases=dict(dict(t_Ron_Lon=.18, t_Lon_salida=.22, recorrido_mano_m=1.5, rodilla_der_en_Lon=120., rodilla_izq_en_Lon=160.,
+        fases=dict(dict(t_Ron_Lon=.23, t_Lon_salida=.13, recorrido_mano_m=1.5, rodilla_der_en_Lon=120., rodilla_izq_en_Lon=160.,
                         rodilla_izq_min_Lon_a_salida=158., rodilla_izq_en_salida=175., tronco_incl_en_Lon=-10., rodilla_der_en_Ron=125.,
                         subida_cadera_antes_de_Lon_m=.01), **fases))
 
@@ -36,6 +36,19 @@ def test_toma_en_diagonal_no_da_datos_de_salida():
     assert not entrenador.salida_fiable(m, ev)
     assert 'Salida plana' not in titulos(m, ev)
     assert any('lateral' in d for d in entrenador.dudas(m, ev))
+
+
+def test_empuje_final_lento():
+    assert 'El empuje final es lento' in titulos(medidas(t_Lon_salida=.24))
+
+
+def test_manda_la_distancia_de_la_skill():
+    m = dict(medidas(), perfil={}, caida=dict(marca_estimada=11., intervalo_90=[10., 12.], calibrada=dict(marca=10.2, intervalo_90=[9.5, 11.], pares=3)))
+    assert entrenador.salida_fiable(m, EV)
+    assert entrenador.caida(m)['marca_estimada'] == 10.2 and entrenador.caida(m)['marcas_usadas'] == 3
+    m['caida'] = dict(valida=False, motivo='salida fuera de lo normal')
+    assert not entrenador.salida_fiable(m, EV)
+    assert any('Distancia no calculada' in d for d in entrenador.dudas(m, EV))
 
 
 def test_tiempo_dudoso_solo_vale_si_se_revisa_a_mano():

@@ -1,6 +1,6 @@
 """Lanzador sintético: un muñeco articulado que lanza un peso con velocidad, ángulo y tiempos conocidos.
 
-Sustituye a los detectores YOLO (personas y peso) para poder ejecutar el resto del motor sin vídeos de nadie:
+Sustituye a los detectores (YOLO y RTMPose) para poder ejecutar el resto del motor sin vídeos de nadie:
 sirve de demostración y de prueba de extremo a extremo, porque el resultado correcto se conoce de antemano.
 """
 import os
@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'motor'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skill', 'analisis-tecnica-peso', 'scripts'))
 import analizar  # noqa: E402
 
 G = 9.81
@@ -178,37 +178,41 @@ class Lanzamiento:
 
     def analizar(self, video, carpeta, *opciones):
         """Ejecuta el motor real (cámara, apoyos, trayectoria, medidas y hoja de eventos) sobre el vídeo sintético."""
-        def rapida(_video, n, fps, out):
-            F = np.arange(0, n, max(1, round(fps / 10)))
-            K, C = zip(*(self.detectar_pose(f) for f in F))
-            np.savez(os.path.join(out, 'rapida.npz'), f=F, k=np.array(K), c=np.array(C))
-            return F, np.array(K), np.array(C)
+        def rapida(_video, n, fps, _out):
+            pista = {}
+            for f in range(0, n, max(1, round(fps / 10))):
+                k, c = self.detectar_pose(f)
+                pista[f] = np.r_[k.min(0) - 8, k.max(0) + 8], k, c
+            return pista, 1
 
-        def fina(_video, a, b, out, _rapido, paso=1):
+        def fina(_video, a, b, out, _rapido, paso=1, _lan=None, _motor='yolo'):
             os.makedirs(os.path.join(out, 'esqueleto'), exist_ok=True)
             filas = []
             for f, im in analizar.leer(_video, range(a, b + 1, paso)):
                 xy, c = self.detectar_pose(f)
-                filas.append([f, *np.c_[xy, c].ravel()])
+                pies = analizar.NK - len(xy)                # sin puntos del pie, como con YOLO
+                xy, c = np.vstack([xy, np.full((pies, 2), np.nan)]), np.r_[c, np.zeros(pies)]
+                filas.append([f, *np.c_[xy, c].ravel(), 0.])
                 cv2.imwrite(os.path.join(out, 'esqueleto', f'f_{f:04d}.jpg'), im)
-            df = pd.DataFrame(filas, columns=['frame'] + [f'{n}_{c}' for n in analizar.NAMES for c in 'xyc'])
-            df.to_csv(os.path.join(out, 'kp_raw.csv'), index=False)
+            df = pd.DataFrame(filas, columns=['frame'] + [f'{n}_{c}' for n in analizar.NAMES for c in 'xyc'] + ['ocl'])
             return df
 
-        def balones(_video, a, b, out, paso=1):
+        def balones(_video, a, b, _out, paso=1, _cajas=None):
             filas = []
             for f in range(a, b + 1, paso):
                 x, y = self.a_pixeles(self.peso(f / self.fps), f)[0] + self.azar.normal(0, self.ruido_px, 2)
                 if f > self.fotograma(self.suelta) and 0 < x < ANCHO and 0 < y < ALTO:
                     filas.append([f, x, y, 9, .8])
-            df = pd.DataFrame(filas, columns=['frame', 'x', 'y', 'r', 'conf'])
-            df.to_csv(os.path.join(out, f'balones_{a}_{b}_{paso}.csv'), index=False)
-            return df
+            return pd.DataFrame(filas, columns=['frame', 'x', 'y', 'r', 'conf'])
 
-        reales = analizar.pasada_rapida, analizar.pasada_fina, analizar.detectar_peso, sys.argv
-        analizar.pasada_rapida, analizar.pasada_fina, analizar.detectar_peso = rapida, fina, balones
-        sys.argv = ['analizar.py', video, carpeta, '--altura', str(self.estatura), *opciones]
+        simulados = dict(pasada_rapida=rapida, pasada_fina=fina, detectar_peso=balones, escala_de_pie=lambda *_: None)
+        reales, argv = {n: getattr(analizar, n) for n in simulados}, sys.argv
+        for n, f in simulados.items():
+            setattr(analizar, n, f)
+        sys.argv = ['analizar.py', video, carpeta, '--altura', str(self.estatura), '--motor', 'yolo', *opciones]
         try:
             analizar.main()
         finally:
-            analizar.pasada_rapida, analizar.pasada_fina, analizar.detectar_peso, sys.argv = reales
+            sys.argv = argv
+            for n, f in reales.items():
+                setattr(analizar, n, f)

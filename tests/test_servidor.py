@@ -5,13 +5,11 @@ import pytest
 import servidor
 
 LOCAL = f'http://127.0.0.1:{servidor.PUERTO}'
-MOVIL = f'http://192.168.1.20:{servidor.PUERTO_MOVIL}'
 APP = {'X-App': '1'}
 
 
 @pytest.fixture
 def web():
-    servidor.movil['activo'] = False
     return servidor.app.test_client()
 
 
@@ -47,16 +45,39 @@ def test_rechaza_datos_malos(web, cambio):
 def test_protege_la_app_local(web):
     assert web.get('/api/lanzamientos', base_url=LOCAL).status_code == 200
     assert web.get('/api/lanzamientos', base_url=f'http://atacante.example:{servidor.PUERTO}').status_code == 403
-    assert web.post('/api/movil', json={'activo': True}, base_url=LOCAL).status_code == 403      # sin la cabecera X-App
+    assert web.post('/api/lanzamientos', base_url=LOCAL).status_code == 403      # sin la cabecera X-App
 
 
-def test_el_movil_necesita_la_clave(web):
-    assert web.get('/', base_url=MOVIL).status_code == 403                  # acceso cerrado
-    servidor.movil['activo'] = True
-    assert web.get('/', base_url=MOVIL).status_code == 403                  # abierto, pero sin clave
-    assert web.get('/?k=mala', base_url=MOVIL).status_code == 403
-    assert web.get('/?k=' + servidor.config()['clave'], base_url=MOVIL).status_code == 302
-    assert web.get('/api/lanzamientos', base_url=MOVIL).status_code == 200  # con la cookie
+def test_calibra_solo_con_lanzamientos_fiables_de_esta_version(web):
+    ids = [subir(web, c, marca='10').json['id'] for c in (b'c1', b'c2', b'c3')]
+    for i, valida, motor in zip(ids, (True, False, True), (servidor.version_motor(), servidor.version_motor(), 'otra')):
+        d = servidor.os.path.join(servidor.DATOS, i)
+        servidor.meta(i, motor=motor)
+        servidor.guardar_json(d + '/eventos.json', {})
+        servidor.guardar_json(d + '/medidas.json', dict(perfil={}, salida=dict(fuente='marcado a mano'), caida=dict(valida=valida, marca_estimada=10.8)))
+    assert servidor.calibracion('') == '10.8:10.0'
+    assert servidor.calibracion(ids[0]) is None         # un lanzamiento no se calibra consigo mismo
+
+
+@pytest.mark.parametrize('falla', [False, True])
+def test_al_cambiar_de_motor_no_se_pierde_lo_anterior(web, monkeypatch, falla):
+    i = subir(web, f'version {falla}'.encode()).json['id']
+    d = servidor.os.path.join(servidor.DATOS, i)
+    servidor.guardar_json(d + '/medidas.json', dict(de='antes'))
+
+    def medir(_):
+        assert not servidor.os.path.exists(d + '/medidas.json')     # nada calculado con otra versión
+        servidor.guardar_json(d + '/medidas.json', dict(de='ahora'))
+        if falla:
+            raise servidor.ErrorAnalisis('No se ve')
+    monkeypatch.setattr(servidor, 'medir', medir)
+    if falla:
+        with pytest.raises(servidor.ErrorAnalisis):
+            servidor.analizar(i)
+    else:
+        servidor.analizar(i)
+    assert servidor.leer_json(d + '/medidas.json') == dict(de='antes' if falla else 'ahora')
+    assert not servidor.os.path.exists(d + '/_anterior') and servidor.os.path.exists(d + '/video.mp4')
 
 
 def test_solo_sirve_archivos_permitidos(web):

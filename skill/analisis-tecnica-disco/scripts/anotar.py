@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Imágenes anotadas: cada fotograma con el esqueleto, qué está haciendo el lanzador y qué mejorar.
 
 Uso: python3 anotar.py spec.json SALIDA_DIR
@@ -116,7 +118,7 @@ def ficha(spec, kp, it, idx, box, out, fps):
     est = it.get('estado', 'neutro'); col = COL.get(est, COL['neutro'])
     d.rectangle([im.width, 0, C.width, 10], fill=col)
     ft, fh, fb = fuente(FB, 30), fuente(FB, 23), fuente(FR, 22)
-    d.text((x, y), f'{idx}.', font=ft, fill=col)
+    d.text((x, y), f'{idx}.', font=ft, fill=col); y0 = y
     for l in wrap(d, it['titulo'], ft, w - 40): d.text((x + 40, y), l, font=ft, fill='black'); y += 38
     d.text((x, y + 2), f'Fotograma {f}  ·  {f/fps:.2f} s'.replace('.', ','), font=fb, fill=(110, 110, 110)); y += 46
     def bloque(tit, txt, c):
@@ -150,7 +152,7 @@ def panel(spec, kp, box, out, fps):
     p = os.path.join(out, '00_resumen_4_fases.jpg'); P.save(p, quality=90); return p
 
 def main():
-    spec = json.load(open(sys.argv[1])); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
+    spec = json.load(open(sys.argv[1], encoding='utf8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     kp = cargar(spec['dirs']); fps = spec.get('fps', 30)
     im0 = frame_img(spec['dirs'], spec['imagenes'][0]['frame'])
     frames = [it['frame'] for it in spec['imagenes']] + spec.get('panel', [])

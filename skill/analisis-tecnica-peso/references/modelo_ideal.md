@@ -17,8 +17,9 @@ orientación, no de objetivo exacto para un lanzador de unos 10–12 m.
   es ~42°, pero en la práctica es menor porque **al subir el ángulo baja la velocidad**
   (≈1,7 m/s por radián, ≈0,03 m/s por grado). Cada lanzador tiene su propio óptimo.
   Rango bueno para valorar: **34–39°**. Por debajo de ~32° = salida plana; por encima de ~41° = alta.
-- **Altura de salida**: élite 2,20–2,35 m; índice altura de salida / estatura ≈ **1,17**
-  (Čoh y Jošt). Para 1,80 m → esperable **2,07–2,20 m**. La altura depende sobre todo de la
+- **Altura de salida**: élite 2,02–2,35 m; índice altura de salida / estatura **1,09–1,17** según el
+  cuerpo (Čoh y Jošt; Čoh et al. 2008). Para 1,80 m → esperable **1,96–2,11 m** (más si la envergadura
+  supera la estatura; ver `tipos_lanzador.md`). La altura depende sobre todo de la
   estatura y la longitud de brazo: no merece la pena "lanzar más alto" a costa de velocidad.
 - En la **posición de fuerza (segundo doble apoyo) se genera ~86–90 % de la velocidad final**
   del peso, y el recorrido de aceleración del peso ahí es de **1,41–1,69 m** en élite
@@ -56,7 +57,9 @@ R-on (apoya el derecho en el centro), L-on (apoya el izquierdo en el contenedor)
   y **sigue girando sin parar**.
 - Tronco ligeramente atrás (estabilidad), peso sobre la pierna derecha, rodilla derecha flexionada.
 - La pierna izquierda baja de forma agresiva al contenedor. **R-on → L-on lo más corto posible**
-  (orientativo: 0,1–0,2 s; más de ~0,25 s es esperar demasiado).
+  (élite: **0,22–0,24 s**, Čoh et al. 2008; más de ~0,28 s es esperar demasiado).
+- **L-on → salida** (segundo doble apoyo): élite **0,10–0,12 s**. Un empuje final largo (≥0,2 s) es velocidad
+  perdida, sobre todo en un lanzador compacto.
 - Errores: aterrizar tarde o demasiado adelante, pierna izquierda pasiva, tronco que se cae o se
   pasa de giro, **pie derecho que se para**.
 - En lateral: tiempo R-on → L-on, rodilla derecha, inclinación del tronco, si la cadera sube.
@@ -81,6 +84,32 @@ R-on (apoya el derecho en el centro), L-on (apoya el izquierdo en el contenedor)
 - Errores: salida demasiado baja o alta, cortar la extensión, perder el equilibrio después.
 - En lateral: ángulo y altura de salida, extensión de rodillas y codo, ¿sale el peso por delante
   del contenedor?
+
+## Medio giro y de parado (posición de fuerza)
+
+Son ejercicios de técnica y también referencias de rendimiento: comparar su velocidad de salida con la del
+giro completo dice cuánto aporta el giro. Si el giro completo apenas saca más velocidad que el medio giro o
+que de parado, la fuerza se pierde en el centro.
+
+### Medio giro
+- Empieza en el centro del círculo, de lado o de espaldas al sector, con el peso sobre el pie derecho.
+- El izquierdo despega y barre por fuera hasta el contenedor mientras el **derecho pivota sobre la parte
+  delantera sin parar** (es exactamente la fase 4 del giro completo, aislada).
+- Caderas por delante de los hombros; el brazo izquierdo largo y cerrado.
+- Tiempo de vuelo del izquierdo (L-off → L-on): cuanto más corto, mejor; en lateral se mide igual que en
+  el giro completo. Después, todo igual que la fase 5 y 6.
+- Errores típicos: el pie derecho se queda clavado, la izquierda da un rodeo largo, se abre el hombro
+  izquierdo antes de apoyar, se levanta antes de L-on.
+
+### De parado (posición de fuerza)
+- Pies en relación punta izquierda – talón derecho, anchura de hombros o algo menos.
+- Peso atrás sobre la pierna derecha, **rodilla derecha cargada (≈110–130°)**, tronco inclinado hacia atrás,
+  hombros cerrados, peso pegado al cuello y codo alto.
+- Empuje: la pierna derecha extiende **y gira** la cadera hacia delante; la izquierda bloquea firme
+  (rodilla que no cede); el brazo termina extendido del todo.
+- Ángulo y altura de salida: mismas referencias que el giro completo (34–39°, ~1,96–2,11 m para 1,80 m).
+- Errores típicos: no cargar la derecha (rodilla casi recta), empujar solo con el brazo, abrir el hombro
+  izquierdo pronto, bloqueo izquierdo que cede, salida plana.
 
 ## Ejercicios por error
 

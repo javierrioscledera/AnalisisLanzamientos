@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Hoja de contactos y recortes con rejilla de píxeles, para localizar fases o marcar el peso a mano.
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Hoja de contactos y recortes con rejilla de píxeles, para localizar fases o marcar el disco a mano.
 
 Uso:
   python3 rejilla.py hoja   DIR_POSE SALIDA.jpg [--desde F] [--hasta F] [--cada N]
       Hoja de contactos de los fotogramas con esqueleto, con su número encima.
   python3 rejilla.py zoom   DIR_POSE SALIDA.jpg F1 F2 ... --x0 X --y0 Y --ancho W --alto H
       Recorta la misma zona en varios fotogramas, la amplía y dibuja una rejilla con las
-      coordenadas en píxeles del vídeo original (para leer dónde está el centro del peso).
+      coordenadas en píxeles del vídeo original (para leer dónde está el centro del disco).
 """
 import argparse, glob, os, re
 from PIL import Image, ImageDraw, ImageFont

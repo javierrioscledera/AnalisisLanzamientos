@@ -44,7 +44,7 @@ def main():
             with contextlib.redirect_stdout(io.StringIO()):
                 x.analizar(video, d)
             servidor.meta(i, nombre=f'Demo {n}', dia=dia, fecha=dia + 'T12:00', video='video.webm', altura=x.estatura, fps_real=None,
-                          marca=round(x.marca, 2) if con_marca else None, huella=f'demo-{n}')
+                          marca=round(x.marca, 2) if con_marca else None, huella=f'demo-{n}', motor=servidor.version_motor())
             servidor.informe_automatico(i)
             servidor.meta(i, estado='listo', progreso=1, paso='', version=n)
             shutil.rmtree(os.path.join(d, '_tmp'), ignore_errors=True)

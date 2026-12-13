@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Javier Ríos Cledera
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Abre la app en su propia ventana. Al cerrarla se para todo."""
 import os, sys, threading, time, urllib.request
 

@@ -8,6 +8,10 @@ trabajo/
 *.mkv
 *.webm
 *.3gp
+*.ogv
+
+# Marcas reales de cada lanzador (calibración)
+casos_prueba.json
 
 # Modelos y paquetes generados
 *.pt
