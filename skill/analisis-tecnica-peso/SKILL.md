@@ -46,7 +46,7 @@ Qué hace (todo queda en caché; repetir con otros eventos tarda segundos):
    segundo de más actividad.
 2. **Pasada fina** (YOLO26l-pose sobre un recorte) siguiendo al lanzador **por continuidad, no por tamaño**:
    si le pierde no salta a otra persona. Marca `ocl` cuando alguien le tapa (está delante y su caja le cubre).
-   Con **poca o mucha luz** corrige brillo y contraste (gamma + CLAHE) antes de los modelos.
+   Con **poca o mucha luz** corrige brillo y contraste (gamma + CLAHE) antes de los modelos, decidido una vez por vídeo (sin parpadeo entre fotogramas).
 3. Corrige cambios izquierda/derecha y detecta **qué mano lanza** con la trayectoria del peso (si el vídeo
    está en espejo, intercambia los lados). **Estabiliza la cámara** (flujo óptico del fondo, sin el atleta).
    Si después de soltar el atleta sale del encuadre o se cruza alguien, corta el seguimiento ahí.
@@ -66,6 +66,7 @@ Qué hace (todo queda en caché; repetir con otros eventos tarda segundos):
    tipo de lanzador en cuatro ejes (cuerpo, final con pies fijos o con cambio de pies, empuje rápido o largo,
    salida horizontal o vertical), con su confianza. Explícalo con `references/tipos_lanzador.md`; con confianza
    baja o nula, dilo y no lo rellenes. Con un solo lanzamiento el tipo es provisional.
+9. **`comparativa.json`** (referencias por nivel y tipo) y **`mejoras.json`** (metros que ganaría), en la sección 3 y el informe.
 
 **Motor de pose** (`--motor`, por defecto `rtm`): **RTMPose-x Halpe26** sobre la caja del atleta (YOLO26m la sigue),
 con **talón y punta de cada pie**. En vídeos reales tiembla ~35 % menos que YOLO26l y permite apoyos con el
@@ -100,6 +101,12 @@ Si no está claro, pregúntalo; si no responde, mira `g_estimada` y repite con `
 5. Solo si algo del diagnóstico no se ve en la hoja, amplía ese fotograma (`esqueleto/p_NNNN.jpg`).
 
 ## 3. Qué revisar (vista lateral)
+
+**`comparativa.json`** (también sale al final del comando) compara cada medida con su referencia según el **nivel**
+(sale de la marca real: iniciación < 10 m, desarrollo < 14, nacional < 18, élite; con `--sexo M`, 9/13/17; o `--nivel`)
+y el tipo de lanzamiento. Estados: `revisar` = mirar ahí · `limite` = fuera, pero dentro del error de medida (no lo
+llames fallo) · `estilo` = propio de su tipo, no lo corrijas · `dudoso` = depende de un apoyo sin confirmar. Los
+umbrales por nivel son de esta skill; las cifras de referencia, de élite. Confirma en la imagen cada `revisar`.
 
 Por orden de importancia, con `modelo_ideal.md` como referencia:
 1. **R-on → L-on** (`fases.t_Ron_Lon`; élite 0,22–0,24 s) y **L-on → salida** (`fases.t_Lon_salida`; élite
@@ -142,13 +149,29 @@ Formato fijo, corto, para el próximo entrenamiento:
 2. **Los 2–3 errores principales**: qué pasa (segundo del vídeo y nombre de la ficha), por qué
    importa, causa probable, **una corrección** para pensar al lanzar y **2–3 ejercicios**
    (tabla de `modelo_ideal.md`).
-3. **Lo que está bien** (una o dos cosas).
-4. **Datos medidos** (tabla): R-on → L-on, vuelo, L-on → salida, rodilla derecha en R-on y en L-on,
+3. **Metros que ganarías** (`mejoras.json`): tabla con ajuste, ahora, objetivo y metros, partiendo de la marca real.
+   En peso son física pura: velocidad, ángulo hasta su óptimo propio (descontando la velocidad que se pierde) y altura.
+   Los fallos técnicos no tienen metros publicados: di que su efecto es la velocidad. **No sumes los ajustes.**
+4. **Tipo de lanzador** (`tipo.json`): en qué se nota y qué implica; provisional con un solo vídeo.
+5. **Lo que está bien** (una o dos cosas).
+6. **Datos medidos** (tabla, con la referencia y el estado de `comparativa.json`): R-on → L-on, vuelo, L-on → salida, rodilla derecha en R-on y en L-on,
    rodilla izquierda de L-on a la salida, tronco en L-on, recorrido de la mano; nota de fiabilidad.
-5. **Salida y caída**: velocidad, ángulo, altura frente a lo esperable, caída estimada con su
+7. **Salida y caída**: velocidad, ángulo, altura frente a lo esperable, caída estimada con su
    intervalo, comparación con la marca real si la dio (si no, pregúntala), "¿y si…?". Una línea
    con la escala, si se corrigió movimiento de cámara y la fiabilidad de la trayectoria.
-6. Si hay otros vídeos en la conversación, **compara** (¿baja R-on → L-on? ¿sube la velocidad?).
+8. Si hay otros vídeos analizados, **compara** con `comparar.py` (abajo).
+
+## 5b. Comparar lanzamientos (de la skill de jabalina)
+
+```bash
+python3 scripts/comparar.py par trabajo/l1 trabajo/l2 trabajo/l1_l2 [--sinc inicio|apoyos|salida] [--lento 4]
+python3 scripts/comparar.py historial trabajo
+```
+- `par` da `comparacion.mp4` (los dos lado a lado, al mismo tamaño), `momentos.jpg` (los cinco instantes) y la tabla de
+  diferencias: `apoyos` hace coincidir L-off, R-on y L-on (posiciones); `salida` deja a cada uno a su velocidad (ritmo).
+- Revisa antes los apoyos de los dos. Comenta solo lo que sale como «diferencia clara». Entrega el vídeo y `momentos.jpg`.
+- `historial` reúne todos los análisis de una carpeta en `historial.csv` (evolución y si el tipo se repite: con 3 o más
+  iguales deja de ser provisional). Útil cuando el usuario mande varios entrenamientos.
 
 ## 6. Cómo grabar (dilo solo si el vídeo limita el análisis)
 
@@ -161,7 +184,9 @@ Formato fijo, corto, para el próximo entrenamiento:
 
 **Precisión de la caída**: con pocos lanzamientos reales medidos, sin ajustar se pasa entre un 1 y un 13 %. Con 2 o más pares
 `estimada:real` (en `--calibracion` o en la lista `calibracion_actual.pares` de `references/casos_prueba.json`, que cada uno crea con
-sus marcas) sale `caida.calibrada`. Da la **marca ajustada como principal**, la sin ajustar al lado y el intervalo.
+sus marcas) sale `caida.calibrada`. Da la **marca ajustada como principal**, la sin ajustar al lado y el intervalo. Cada vez que el
+usuario dé la marca real de una toma lateral válida, **añade el par** a esa lista. Un lanzamiento con más velocidad estimada no tiene
+por qué ser el más largo.
 Casos en que la skill **no da distancia** (`caida.valida = false`, sin `trayectoria.jpg`): toma de espaldas o en
 diagonal, o salida imposible (ángulo fuera de 15–50°, altura fuera de 1,4–2,7 m, velocidad fuera de 6–16 m/s).
 Con el atleta a menos de ~180 px de alto (`caida.orientativa`, p. ej. los vídeos de WhatsApp de 60 fps grabados
@@ -171,6 +196,11 @@ desde lejos) la escala falla un 10–15 % y la caída un 20–30 %: dalo como or
 `python3 scripts/optimo_individual.py trabajo/*/medidas.json` calcula su ángulo óptimo individual (Linthorne).
 Úsalo en lugar del rango general cuando exista.
 
-Pose 2D: el giro del pie derecho es una estimación. Con 30 fps cada imagen son 0,033 s: los
+**Casos de prueba**: `references/casos_prueba.json` guarda los eventos comprobados a ojo y las marcas reales.
+Si cambias los scripts, comprueba que esos casos siguen saliendo igual (±1 fotograma).
+
+Pose 2D con 17 puntos (sin talón ni punta del pie): el giro del pie derecho se valora a ojo. Un
+modelo con puntos en los pies (RTMPose Halpe26 vía `rtmlib`) lo mediría, pero sus modelos se
+descargan de download.openmmlab.com, bloqueado aquí. Con 30 fps cada imagen son 0,033 s: los
 tiempos de fase tienen ese margen y la altura de salida ±0,1–0,2 m. Esto no sustituye a un
 entrenador en directo.

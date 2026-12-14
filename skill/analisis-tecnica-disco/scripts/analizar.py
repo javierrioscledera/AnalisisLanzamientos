@@ -16,7 +16,7 @@ Uso: python analizar.py VIDEO OUT --altura 1.80 [--fps-real 240] [--marca M] [--
 Todo se guarda en OUT: repetir con eventos corregidos tarda segundos. Los fotogramas son los del vídeo original.
 Los zurdos se analizan en espejo: "derecha" significa siempre el lado del brazo que lanza.
 """
-import argparse, json, os, time
+import argparse, json, os, sys, time
 import cv2, numpy as np, pandas as pd
 import base, disco_movimiento as dm, tipo, apoyos
 from base import log, leer, modelo, mayor, a_referencia, prog
@@ -83,6 +83,20 @@ def picos(F, v, fps):
     while len(res) < 8 and u.max() > .55*v.max() and u.max() > 0:
         j = int(u.argmax()); res.append((int(F[j]), round(float(u[j]), 2))); u[np.abs(F - F[j]) < 2*fps] = 0
     return res
+
+def elegir(F, K, C, fps, lados, cerca):
+    """Ordena los candidatos de los brazos indicados. Devuelve [(fotograma, velocidad, lado, grados girados)], el mejor primero.
+
+    El brazo más rápido en la imagen no basta: un balanceo o la frenada tras soltar pueden parecer más rápidos que la salida.
+    En un lanzamiento el cuerpo viene girando, y hacia el lado que toca a ese brazo (diestro: antihorario visto desde arriba).
+    """
+    KK = np.concatenate([K, C[..., None]], 2); res = []
+    for l in lados:
+        for f, v in picos(F, velocidad_brazo(F, K, C, fps, l)*cerca, fps):
+            ev, gr = apoyos.sentido(F, KK, fps, f, False); d = 1 if l == 'der' else -1
+            giro = d*gr if d*ev > 0 else 0.               # si gira al revés que su brazo, no cuenta
+            res.append((v*(.3 + .7*float(np.clip((giro - 90)/240, 0, 1))), f, v, l, round(giro)))
+    return [x[1:] for x in sorted(res, reverse=True)]
 
 # ---------- 2. pasada fina
 def pasada_fina(video, a, b, out, paso, motor, caja):
@@ -228,18 +242,18 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('video'); ap.add_argument('out'); ap.add_argument('--altura', type=float, required=True)
     ap.add_argument('--fps-real', type=float); ap.add_argument('--marca', type=float); ap.add_argument('--fps-analisis', type=float, default=120)
     for k in ('centro', 'desde', 'hasta') + EVS: ap.add_argument(f'--{k}', type=int)
+    ap.add_argument('--sexo', choices=['H', 'M'], default='H'); ap.add_argument('--nivel', choices=['iniciacion', 'desarrollo', 'nacional', 'elite'])
     ap.add_argument('--zurdo', action='store_true'); ap.add_argument('--diestro', action='store_true'); ap.add_argument('--disco-manual')
     ap.add_argument('--apoyo-salida', choices=['dos', 'uno', 'ninguno']); ap.add_argument('--motor', choices=['rtm', 'yolo'], default='rtm')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); t0 = time.time(); H = a.altura
     cap = cv2.VideoCapture(a.video); fa = cap.get(5) or 30.; nfr = int(cap.get(7)); W_, H_ = int(cap.get(3)), int(cap.get(4)); cap.release(); fps = a.fps_real or fa
     log(f'Vídeo {W_}x{H_}, {nfr} fotogramas, {fa:.1f} fps de archivo, {fps:.1f} reales')
     F, K, C, B = pasada_rapida(a.video, fps, a.out, a.desde or 0, a.hasta or nfr)
-    vd, vi = velocidad_brazo(F, K, C, fps, 'der'), velocidad_brazo(F, K, C, fps, 'izq')
     cerca = np.abs(F - a.centro) < .4*fps if a.centro is not None else np.ones(len(F), bool)
-    zurdo = a.zurdo or (not a.diestro and (vi*cerca).max() > 1.15*(vd*cerca).max())
-    lista = picos(F, (vi if zurdo else vd)*cerca, fps); rel0 = a.suelta or (lista[0][0] if lista else a.centro)
+    lista = elegir(F, K, C, fps, ['izq'] if a.zurdo else ['der'] if a.diestro else ['der', 'izq'], cerca)
+    zurdo = a.zurdo or (not a.diestro and bool(lista) and lista[0][2] == 'izq'); rel0 = a.suelta or (lista[0][0] if lista else a.centro)
     if rel0 is None: raise SystemExit('No se encuentra el lanzamiento: usa --centro F.')
-    log(f"Posibles lanzamientos (fotograma, velocidad): {lista}")
+    log(f"Posibles lanzamientos (fotograma, velocidad, brazo, grados girados antes): {lista}")
     auto = lista[0][0] if lista else rel0                # mover la salida unos fotogramas no cambia el tramo: se aprovecha la caché
     cen = a.centro or (auto if abs(auto - rel0) < 1.2*fps else rel0)
     ini, fin = max(a.desde or 0, int(cen - 2*fps)), min((a.hasta or nfr) - 1, int(cen + .7*fps))
@@ -301,7 +315,27 @@ def main():
         ex = {k: round(float(x), 2) for k, x in ex.items()}
     M = dict(video=os.path.abspath(a.video), motor=a.motor, fps_real=fps, fps_archivo=fa, fotogramas=nfr, ancho=W_, alto=H_, altura=H, escala_px_m=round(sc, 1), escala_dispersion=round(dsc, 3), camara_px=round(float(mov)), eventos=ev, fases=fases,
              apoyo_salida=pies, posiciones=pos, recorrido=ex, salida=sal, marca_real=a.marca)
+    # controles de la distancia (de la skill de peso): toma no lateral, lanzador pequeño en la imagen y ajuste con marcas reales
+    if sal:
+        if ev.get('lateral') is False:
+            sal.update(valida=False, motivo='toma no lateral: no se dan velocidad, ángulo ni distancia; los tiempos sí valen')
+        elif sc*H < 180:
+            sal['orientativa'] = f'Lanzador pequeño en la imagen ({sc*H:.0f} px): la escala puede fallar un 10–15 % y la distancia un 20–30 %.'
+        try:
+            pares = json.load(open(os.path.join(base.AQUI, '..', 'references', 'casos_prueba.json'), encoding='utf8'))['calibracion']['pares']
+            k = [r/e for e, r in (map(float, x.split(':')) for x in pares)]
+            if len(k) >= 2 and sal.get('valida', True):
+                sal['calibrada'] = dict(marca=round(sal['alcance_sin_aire_m']*float(np.median(k)), 1), factor=round(float(np.median(k)), 3), pares=len(k))
+        except Exception: pass
     tp = tipo.clasificar(M); guardar(M, os.path.join(a.out, 'medidas.json')); guardar(tp, os.path.join(a.out, 'tipo.json'))
+    try:      # comparativa por nivel y tipo, y metros que ganaría (de la skill de jabalina)
+        import referencias as rf, mejoras as mj
+        C = rf.evaluar(M, tp, a.sexo, a.nivel); guardar(C, os.path.join(a.out, 'comparativa.json'))
+        R = mj.calcular(M, C); guardar(R, os.path.join(a.out, 'mejoras.json'))
+        print(f"Comparativa (nivel {C['nivel']}):", file=sys.stderr)
+        for x in C['medidas']:
+            if x['estado'] != 'bien': print(f"  {x['estado']:8} {x['medida']}: {x['valor']}  (ref. {x['referencia']})", file=sys.stderr)
+    except Exception as e: log(f'Comparativa o metros sin calcular ({type(e).__name__}: {e})')
     df.to_csv(os.path.join(a.out, 'kp.csv'), index=False); dibujar(a.out, df); hoja_eventos(a.out, ev, fps, df)
     if sal: dibujar_trayectoria(a.out, sal, ref)
     p = max(1, round(fps/30)); g = lambda k, x: ev[k] if ev[k] is not None else x; im = []

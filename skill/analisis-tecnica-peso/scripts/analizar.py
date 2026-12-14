@@ -50,24 +50,28 @@ def modelo(n):
     return YOLO(p)
 
 _LUT = {}
-def luz(f):
-    """Poca o mucha luz: corrige el brillo (gamma) y el contraste local (CLAHE) antes de los modelos."""
-    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV); m = float(hsv[..., 2].mean())
-    if 75 <= m <= 185: return f
-    g = round(float(np.clip(np.log(125/255)/np.log(max(m, 1)/255), .35, 2.5)), 2)
-    if g not in _LUT: _LUT[g] = np.array([((i/255.0)**g)*255 for i in range(256)], np.uint8)
-    hsv[..., 2] = cv2.createCLAHE(2.0, (8, 8)).apply(cv2.LUT(hsv[..., 2], _LUT[g]))
-    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
-
 from collections import OrderedDict
-_MEM = OrderedDict(); _MEM_VID = [None, 0]; _MEM_MAX = 2.5e9      # imágenes ya decodificadas (con luz), en memoria
+_MEM = OrderedDict(); _MEM_VID = [None, 0, None]; _MEM_MAX = 2.5e9   # vídeo, bytes, gamma de luz del vídeo
 _DEC = {}
+
+def luz(f, decidir=False):
+    """Poca o mucha luz: gamma + contraste local (CLAHE). Se decide una vez por vídeo (con su primer fotograma
+    leído) para que el brillo no cambie de un fotograma a otro."""
+    if decidir:
+        m = float(cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 2].mean())
+        _MEM_VID[2] = 0 if 75 <= m <= 185 else round(float(np.clip(np.log(125/255)/np.log(max(m, 1)/255), .35, 2.5)), 2)
+        if _MEM_VID[2]: log(f'Luz {"escasa" if m < 75 else "excesiva"} (brillo medio {m:.0f}): se corrige con gamma {_MEM_VID[2]} y contraste local')
+    g = _MEM_VID[2]
+    if not g: return f
+    if g not in _LUT: _LUT[g] = np.array([((i/255.0)**g)*255 for i in range(256)], np.uint8)
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV); hsv[..., 2] = cv2.createCLAHE(2.0, (8, 8)).apply(cv2.LUT(hsv[..., 2], _LUT[g]))
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
 
 def leer(video, idxs):
     """Va dando (numero, imagen) de los fotogramas pedidos, en orden. Cada fotograma se decodifica una sola vez
     por análisis (el HEVC del iPhone cuesta ~0,1 s por imagen) y queda en memoria hasta ~2,5 GB."""
     if _MEM_VID[0] != video:
-        _MEM.clear(); _MEM_VID[:] = [video, 0]
+        _MEM.clear(); _MEM_VID[:] = [video, 0, None]
         for c in _DEC.values(): c[0].release()
         _DEC.clear()
     for i in sorted(set(int(j) for j in idxs)):
@@ -83,7 +87,7 @@ def leer(video, idxs):
         ok, f = cap.read() if ok else (False, None)
         if not ok: _DEC[video] = (cap, 10**9); break
         _DEC[video] = (cap, i + 1)
-        f = luz(f); _MEM[i] = f; _MEM_VID[1] += f.nbytes
+        f = luz(f, decidir=_MEM_VID[2] is None); _MEM[i] = f; _MEM_VID[1] += f.nbytes
         while _MEM_VID[1] > _MEM_MAX and len(_MEM) > 1:
             _, v = _MEM.popitem(last=False); _MEM_VID[1] -= v.nbytes
         yield i, f.copy()
@@ -496,6 +500,7 @@ def main():
     ap.add_argument('--rapido', action='store_true')
     ap.add_argument('--motor', choices=['rtm', 'yolo'], default='rtm', help='rtm: RTMPose-x con talón y punta del pie (por defecto si está); yolo: YOLO26l')
     ap.add_argument('--envergadura', type=float, help='envergadura del atleta en m')
+    ap.add_argument('--sexo', choices=['H', 'M'], default='H'); ap.add_argument('--nivel', choices=['iniciacion', 'desarrollo', 'nacional', 'elite'])
     ap.add_argument('--peso', type=float, help='peso corporal del atleta en kg')
     ap.add_argument('--tipo', choices=['giro', 'medio', 'parado'], default='giro', help='giro completo, medio giro o de parado (posición de fuerza)')
     ap.add_argument('--calibracion', help='pares estimación:real de lanzamientos anteriores (misma cámara/sitio si se puede)')
@@ -802,6 +807,16 @@ def main():
         import tipo as tp
         json.dump(tp.clasificar(a.out), open(os.path.join(a.out, 'tipo.json'), 'w'), ensure_ascii=False, indent=1)
     except Exception as e: log(f'Tipo de lanzador sin calcular ({type(e).__name__})')
+    try:      # comparativa adaptada a nivel y tipo, y metros que ganaría (ideas de la skill de jabalina)
+        import referencias as rf, mejoras as mj
+        M_, E_, T_ = rf.cargar(a.out); C_ = rf.evaluar(M_, E_, T_, a.sexo, a.nivel)
+        json.dump(C_, open(os.path.join(a.out, 'comparativa.json'), 'w'), ensure_ascii=False, indent=1)
+        R_ = mj.calcular(M_, C_); json.dump(R_, open(os.path.join(a.out, 'mejoras.json'), 'w'), ensure_ascii=False, indent=1)
+        print(f"Comparativa (nivel {C_['nivel']}):")
+        for x_ in C_['medidas']:
+            if x_['estado'] != 'bien': print(f"  {x_['estado']:8} {x_['medida']}: {x_['valor']}  (ref. {x_['referencia']})")
+        mj.imprimir(R_)
+    except Exception as e: log(f'Comparativa o metros sin calcular ({type(e).__name__}: {e})')
     log(f'Eventos: {ev}  ·  total {time.time()-t0:.0f} s')
     print(r.stdout)
 

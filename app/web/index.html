@@ -29,7 +29,7 @@ h1{font-size:28px}h2{font-size:21px;margin-bottom:14px}h3{font-size:18px}
 p{margin:0;max-width:70ch}
 .app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
 aside{border-right:1px solid var(--linea);padding:20px 14px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh}
-.modos{display:grid;grid-template-columns:1fr 1fr}.modos button{border-radius:0}.modos button:first-child{border-radius:6px 0 0 6px}.modos button:last-child{border-radius:0 6px 6px 0;border-left:0}.modos .on{background:var(--tinta);color:var(--panel);border-color:var(--tinta);font-weight:600}
+.modos{display:grid;grid-template-columns:1fr 1fr 1.25fr}.modos button{padding:8px 4px}#lista .gr{font-size:15px;margin:16px 10px 0;padding-top:10px;border-top:1px solid var(--linea)}#lista .gr:first-child{border:0;margin-top:0;padding-top:0}#lista span.baja{color:var(--mal)}.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}.mini label{padding:10px;cursor:pointer;color:var(--tinta)}.mini img{width:100%;height:170px;object-fit:cover;margin-bottom:8px}.mini input{width:20px;height:20px;min-height:0;vertical-align:middle;accent-color:var(--accion)}.moms{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.moms>div>button{width:100%}.moms p{margin-top:4px}#cp.fila{gap:6px}.modos button{border-radius:0}.modos button:first-child{border-radius:6px 0 0 6px}.modos button:last-child{border-radius:0 6px 6px 0}.modos button+button{border-left:0}.modos .on{background:var(--tinta);color:var(--panel);border-color:var(--tinta);font-weight:600}
 .duelo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:900px}.duelo canvas{width:100%;height:auto;aspect-ratio:3/4;display:block;background:#000;border-radius:6px;margin-top:8px}.pie2{justify-content:space-between}
 .mandos{max-width:900px;margin-top:14px;display:grid;gap:12px}.mandos input[type=range]{padding:0;accent-color:var(--accion);min-height:28px}.ch{display:flex;gap:8px;align-items:center}.ch select{width:auto}.ck{display:flex;gap:8px;align-items:center;margin-right:14px;min-height:42px;color:var(--tinta)}.ck input{width:20px;height:20px;min-height:0;accent-color:var(--accion)}
 .ejes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:14px}.ejes b{display:block;font-size:18px}
@@ -47,6 +47,7 @@ section{margin-top:40px}
 .soltar.on,.soltar:hover{border-color:var(--accion)}
 .soltar strong{display:block;font-size:20px;overflow-wrap:anywhere}
 .vid{display:grid;grid-template-columns:minmax(0,1fr) 160px 160px 190px;gap:4px 16px;margin-top:12px;align-items:start;padding:14px 18px}.vid>div{overflow-wrap:anywhere}.vid .l{display:block;min-height:0;padding:4px 0}.vid .error .l{display:inline}.vid>p{grid-column:1/-1}
+.dv{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linea);font-size:16px;color:var(--tinta)}.dv input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--accion)}.dv span:first-of-type{flex:1;overflow-wrap:anywhere}#dvs{max-height:300px;overflow:auto;margin:12px 0}.cps{display:grid;max-height:46vh;overflow:auto;margin:14px 0;gap:4px}.cps button{text-align:left}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
 .fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sep{justify-content:space-between}
@@ -104,12 +105,15 @@ code{background:var(--fondo);padding:2px 6px;border-radius:4px;overflow-wrap:any
 <body>
 <div class="app">
 <aside>
- <div class="modos" role="group" aria-label="Modalidad"><button data-m="peso">Peso</button><button data-m="disco">Disco</button></div>
+ <div class="modos" role="group" aria-label="Especialidad"><button data-m="peso">Peso</button><button data-m="disco">Disco</button><button data-m="jabalina">Jabalina</button></div>
  <button class="p" id="nuevo">Analizar un vídeo</button>
+ <select id="quien" aria-label="Persona" hidden></select>
  <div id="lista" aria-label="Lanzamientos"></div>
  <button id="due">Comparar</button>
- <button id="prog">Evolución</button>
+ <button id="evn">Evolución</button>
  <button id="evo">Días</button>
+ <button id="psn">Personas</button>
+ <button id="apr">Aprendizaje</button>
 </aside>
 <main id="main"></main>
 </div>
@@ -120,8 +124,8 @@ const $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelect
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const num=(x,d=2)=>x==null||Number.isNaN(+x)?'–':(+x).toFixed(d).replace('.',',');
 const main=$('#main'),dlg=$('#dlg'),dimg=$('#dimg');
-let actual=null,reloj=null,datos=null,turno=0;
-let modo=localStorage.modalidad==='disco'?'disco':'peso';
+let actual=null,reloj=null,relojDrive=null,datos=null,turno=0;
+let modo=['disco','jabalina'].includes(localStorage.modalidad)?localStorage.modalidad:'peso';
 function ponModo(m){modo=localStorage.modalidad=m;$$('[data-m]').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)})}
 
 async function api(u,o={}){
@@ -131,13 +135,24 @@ async function api(u,o={}){
   if(!r.ok)throw Object.assign(Error(d.error||'Algo ha fallado ('+r.status+').'),{datos:d});
   return d;
 }
+const MODOS=['peso','disco','jabalina'],NOM={peso:'Peso',disco:'Disco',jabalina:'Jabalina'},EL={peso:'el peso',disco:'el disco',jabalina:'la jabalina'},DEL={peso:'del peso',disco:'del disco',jabalina:'de la jabalina'};
+let gente=[],quien=localStorage.quien||'';
+const nombreDe=p=>(gente.find(x=>x.id===p)||{}).nombre;
+const opcionesPersona=(v,vacio)=>`<option value="">${vacio}</option>${gente.map(p=>`<option value="${p.id}" ${p.id===v?'selected':''}>${esc(p.nombre)}</option>`).join('')}<option value="+">Nueva persona…</option>`;
+const opcionesTipo=v=>[['','Giro completo'],['medio','Medio giro'],['parado','De parado']].map(([a,t])=>`<option value="${a}" ${(v||'')===a?'selected':''}>${t}</option>`).join('');
+const opcionesNivel=v=>[['','Según la marca'],['iniciacion','Iniciación'],['desarrollo','Desarrollo'],['nacional','Nacional'],['elite','Élite']].map(([a,t])=>`<option value="${a}" ${(v||'')===a?'selected':''}>${t}</option>`).join('');
+async function cargaGente(){const r=await api('/api/personas').catch(()=>null);if(r&&r.personas)gente=r.personas;if(quien&&quien!=='-'&&!gente.some(p=>p.id===quien))quien=''}
+// con varias personas, la evolución y los días son siempre de una: si no hay ninguna elegida, la que más vídeos tiene
+function deUno(l){if(quien)return l;const n={};l.forEach(x=>{const k=x.persona||'-';n[k]=(n[k]||0)+1});const k=Object.keys(n);if(k.length<2)return l;const p=k.filter(x=>x!=='-').sort((a,b)=>n[b]-n[a])[0];if(!p)return l;quien=localStorage.quien=p;pintaQuien();lista();return l.filter(x=>x.persona===p)}
+const titQuien=()=>quien&&quien!=='-'?`<p class="suave" style="margin:4px 0 0">${NOM[modo]} · ${esc(nombreDe(quien)||'')}</p>`:'';
+function pintaQuien(){const s=$('#quien');if(!s)return;s.innerHTML=`<option value="">Todas las personas</option>${gente.map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}<option value="-">Sin persona</option>`;s.value=quien;s.hidden=!gente.length}
 const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const diaTxt=(d,l)=>new Date(d+'T12:00').toLocaleDateString('es-ES',l?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'short',day:'numeric',month:'short',...(d.slice(0,4)===hoy().slice(0,4)?{}:{year:'numeric'})});
 const corto=n=>n.replace(/^WhatsApp Video \d{4}-\d\d-\d\d at /,'').replace(/\((\d+)\)$/,' ($1)');
 const plural=n=>n+(n===1?' lanzamiento':' lanzamientos');
 // nulos: no cuentan como marca, pero se puede guardar hasta dónde llegó el peso
-const NULO={sector:'por sector',circulo:'por salir del círculo'};
-const opcionesNulo=v=>[['','Válido'],['sector','Nulo: fuera de sector'],['circulo','Nulo: salida del círculo']].map(([a,t])=>`<option value="${a}" ${(v||'')===a?'selected':''}>${t}</option>`).join('');
+const NULO={sector:'por sector',circulo:'por salir del círculo',linea:'por pisar la línea'};
+const opcionesNulo=(v,m=modo)=>[['','Válido'],['sector','Nulo: fuera de sector'],m==='jabalina'?['linea','Nulo: pisa la línea']:['circulo','Nulo: salida del círculo']].map(([a,t])=>`<option value="${a}" ${(v||'')===a?'selected':''}>${t}</option>`).join('');
 const marcaTxt=x=>x.nulo?`Nulo ${NULO[x.nulo]}${x.marca?` (${num(x.marca)} m)`:''}`:x.marca?num(x.marca)+' m':x.caida?'≈ '+num(x.caida,1)+' m':'';
 // día que aparece en el título del vídeo
 function diaTitulo(n){for(const [r,o] of [[/(?<!\d)(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)(?!\d)/g,[1,2,3]],[/(?<!\d)(\d\d?)[-_. ](\d\d?)[-_. ](20\d\d)(?!\d)/g,[3,2,1]]])
@@ -148,11 +163,16 @@ const fecha=f=>new Date(f).toLocaleString('es-ES',{day:'numeric',month:'short',h
 
 async function lista(){
   let l=await api('/api/lanzamientos').catch(()=>null); if(!l)return [];
-  l=l.filter(x=>x.modalidad===modo);
-  $('#lista').innerHTML=porDias(l).map(g=>`<h4>${diaTxt(g.dia)} <span>${plural(g.l.length)}</span></h4>`+g.l.map((x,i)=>`<button data-id="${x.id}" class="${x.id===actual?'on':''}"><b>${i+1}. ${esc(corto(x.nombre))}</b><span>${
-    x.estado==='listo'?marcaTxt(x)||'analizado':x.estado}</span></button>`).join('')).join('')||`<p class="suave">Aquí aparecerán tus lanzamientos de ${modo}.</p>`;
+  await cargaGente();pintaQuien();
+  l=l.filter(x=>x.modalidad===modo||!x.modalidad);      // los que aún no se sabe de qué son salen en todas
+  const boton=(x,i)=>`<button data-id="${x.id}" class="${x.id===actual?'on':''}"><b>${i+1}. ${esc(corto(x.nombre))}</b><span class="${x.estado==='error'||x.estado==='pregunta'?'baja':''}">${
+    x.estado==='listo'?marcaTxt(x)||'analizado':x.estado==='error'?'hay que revisarlo':x.estado==='pregunta'?'¿qué lanzamiento es?':x.estado}</span></button>`;
+  const dias=l=>porDias(l).map(g=>`<h4>${diaTxt(g.dia)} <span>${plural(g.l.length)}</span></h4>`+g.l.map(boton).join('')).join('');
+  if(quien)l=l.filter(x=>quien==='-'?!x.persona:x.persona===quien||!x.modalidad);
+  const gs=[...gente.map(p=>[p.nombre,l.filter(x=>x.persona===p.id)]),['Sin persona',l.filter(x=>!nombreDe(x.persona))]].filter(g=>g[1].length);
+  $('#lista').innerHTML=(gente.length&&!quien?gs.map(([n,q])=>`<h3 class="gr">${esc(n)}</h3>${dias(q)}`).join(''):dias(l))||`<p class="suave">Aquí aparecerán los lanzamientos de ${modo}.</p>`;
   $$('#lista button').forEach(b=>b.onclick=()=>ver(b.dataset.id));
-  return l;
+  return l.filter(x=>x.modalidad);
 }
 const opcionesFps=v=>[['','Normal (30 o 60 fps)'],[120,'Cámara lenta, 120 fps'],[240,'Cámara lenta, 240 fps']].map(([a,t])=>`<option value="${a}" ${String(v??'')===String(a)?'selected':''}>${t}</option>`).join('');
 
@@ -160,62 +180,108 @@ const opcionesLado=v=>[['','Detectar si es diestro o zurdo'],['diestro','Diestro
 
 function nuevo(){
   clearTimeout(reloj);actual=null;turno++;lista();
-  let A=[];const disco=modo==='disco',ej=disco?'35,00':'11,20';
-  main.innerHTML=`<h1>Analizar un lanzamiento de ${modo}</h1>
-  <p class="suave" style="margin:8px 0 20px">Toma lateral, con el lanzador entero en el plano y los primeros metros del vuelo del ${modo}.</p>
+  let A=[];const ej={peso:'11,20',disco:'35,00',jabalina:'45,00'}[modo];
+  main.innerHTML=`<h1>Analizar lanzamientos</h1>
+  <p class="suave" style="margin:8px 0 20px">Toma lateral, con el lanzador entero en el plano y los primeros metros del vuelo.</p>
   <form id="f"><label class="soltar" id="z"><strong id="n">Elige uno o varios vídeos, o arrástralos aquí</strong><span class="suave">mp4, mov, avi, mkv</span>
   <input type="file" id="v" accept="video/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label>
+  <div class="caja" id="gd" style="margin-top:12px;padding:14px 18px"><b>Google Drive</b> <span class="suave">Buscando vídeos…</span></div>
   <div id="vs"></div>
-  <div class="campos"><label>Estatura (m)<input id="a" inputmode="decimal" value="${esc(localStorage.altura||'1,80')}"></label>
+  <div class="campos"><label>Especialidad<select id="es"><option value="">Que la detecte la app</option>${MODOS.map(m=>`<option value="${m}">${NOM[m]}</option>`).join('')}</select></label>
+  <label>¿Quién lanza?<select id="pe">${opcionesPersona('','Que lo reconozca la app')}</select></label>
+  <label class="sinp">Estatura (m)<input id="a" inputmode="decimal" value="${esc(localStorage.altura||'1,80')}"></label>
+  <label class="sinp">Sexo<select id="sx"><option value="H">Hombre</option><option value="M">Mujer</option></select></label>
   <label>Cómo se grabó<select id="r">${opcionesFps('')}</select></label>
-  ${disco?`<label>Lanzador<select id="ld">${opcionesLado('')}</select></label>`:''}</div>
+  <label id="tl" hidden>Tipo de lanzamiento<select id="ti">${opcionesTipo('')}</select></label></div>
+  <p class="suave sinp" style="margin:-8px 0 16px">La estatura y el sexo se usan mientras no se sepa quién lanza; después, los de su ficha.</p>
+  <label class="ck" style="margin-bottom:16px"><input type="checkbox" id="cr" ${localStorage.rescate==='0'?'':'checked'}> Si la app no lo detecta bien, que lo intente Claude</label>
   <div class="fila"><button class="p" id="ok" disabled>Analizar</button><button type="button" id="okc" disabled>Analizar y revisar con Claude</button></div>
-  <p class="suave" style="margin-top:10px">Con Claude tarda más: mira las imágenes, corrige los apoyos y escribe el informe. Se envían a Anthropic los fotogramas y las medidas, no el vídeo, y gasta de tu suscripción de Claude.</p><div id="s"></div><p class="error" id="e" role="alert"></p></form>`;
+  <p class="suave" style="margin-top:10px">Con Claude se envían a Anthropic fotogramas y medidas, no el vídeo, y gasta de tu suscripción. Con la casilla marcada solo se usa en los vídeos que salgan mal.</p><div id="s"></div><p class="error" id="e" role="alert"></p></form>`;
+  const ajusta=()=>{$$('.sinp').forEach(x=>x.hidden=!!$('#pe').value);$('#tl').hidden=$('#es').value!=='peso'};
+  $('#es').onchange=ajusta;$('#pe').onchange=async e=>{if(e.target.value==='+'){e.target.value='';const id=await fichaPersona();const s=$('#pe');if(!s)return;s.innerHTML=opcionesPersona(id||'','Que lo reconozca la app')}ajusta()};
+  $('#cr').onchange=e=>localStorage.rescate=e.target.checked?'1':'0';ajusta();
   const z=$('#z');
   const previo={dia:'',marca:'',nulo:''};       // lo que se escribe antes de elegir el vídeo pasa al primero
   const pon=fs=>{A.push(...[...fs].map(f=>{const t=diaTitulo(f.name),x={f,dia:previo.dia||t,titulo:!previo.dia&&!!t,puesto:!!previo.dia,marca:previo.marca,nulo:previo.nulo,e:''};previo.dia=previo.marca=previo.nulo='';return x}));dibujar()};
-  const dibujar=()=>{$('#n').textContent=A.length?'Añadir más vídeos':'Elige uno o varios vídeos, o arrástralos aquí';$('#ok').disabled=$('#okc').disabled=!A.length;$('#ok').textContent=A.length>1?`Analizar ${A.length} vídeos`:'Analizar';$('#okc').textContent=A.length>1?`Analizar ${A.length} vídeos y revisarlos con Claude`:'Analizar y revisar con Claude';
+  const ponDrive=vs=>{A.push(...vs.map(v=>{const t=diaTitulo(v.nombre),x={f:{name:v.nombre},drive:v.ruta,dia:previo.dia||t||v.dia,titulo:!previo.dia&&!!t,archivo:!previo.dia&&!t,puesto:!!previo.dia,marca:previo.marca,nulo:previo.nulo,e:''};previo.dia=previo.marca=previo.nulo='';return x}));dibujar()};
+  const dibujar=()=>{pintaDrive();$('#n').textContent=A.length?'Añadir más vídeos':'Elige uno o varios vídeos, o arrástralos aquí';$('#ok').disabled=$('#okc').disabled=!A.length;$('#ok').textContent=A.length>1?`Analizar ${A.length} vídeos`:'Analizar';$('#okc').textContent=A.length>1?`Analizar ${A.length} vídeos y revisarlos con Claude`:'Analizar y revisar con Claude';
     if(!A.length){$('#vs').innerHTML=`<div class="caja vid"><div><b>Datos del lanzamiento</b></div><label>¿De qué día es?<input type="date" id="pd" max="${hoy()}" value="${previo.dia}"></label><label>Marca real (m, opcional)<input id="pm" inputmode="decimal" placeholder="${ej}" value="${esc(previo.marca)}"></label><label>¿Válido o nulo?<select id="pn">${opcionesNulo(previo.nulo)}</select></label>
      <p class="suave">Si dejas el día vacío, se toma del título del vídeo cuando lo lleve.</p></div>`;$('#pd').onchange=e=>previo.dia=e.target.value;$('#pm').oninput=e=>previo.marca=e.target.value;$('#pn').onchange=e=>previo.nulo=e.target.value;return}
     $('#vs').innerHTML=A.map((x,i)=>`<div class="caja vid" data-i="${i}"><div><b>${esc(x.f.name)}</b><button type="button" class="l qu">Quitar</button>${x.e?`<p class="error" style="margin:0">${esc(x.e)}${x.rep?` <button type="button" class="l re">Ver</button>`:''}</p>`:''}</div>
      <label>¿De qué día es?<input type="date" max="${hoy()}" value="${x.dia}" required></label><label>Marca real (m, opcional)<input class="mr" inputmode="decimal" placeholder="${ej}" value="${esc(x.marca)}"></label><label>¿Válido o nulo?<select class="nl">${opcionesNulo(x.nulo)}</select></label>
-     <p class="suave">${x.puesto?'Comprueba el día y la marca antes de analizar.':x.titulo?'Día sacado del título. WhatsApp pone el día en que se envió o descargó: cámbialo si lanzaste otro día.':'El título no dice el día: ponlo tú.'}</p></div>`).join('');
+     <p class="suave">${x.puesto?'Comprueba el día y la marca antes de analizar.':x.titulo?'Día sacado del título. WhatsApp pone el día en que se envió o descargó: cámbialo si lanzaste otro día.':x.archivo?'Día sacado de la fecha del archivo en Drive: compruébalo.':'El título no dice el día: ponlo tú.'}</p></div>`).join('');
     $$('.vid').forEach(c=>{const x=A[c.dataset.i];$('input[type=date]',c).onchange=e=>x.dia=e.target.value;$('.mr',c).oninput=e=>x.marca=e.target.value;$('.nl',c).onchange=e=>x.nulo=e.target.value;$('.qu',c).onclick=()=>{A.splice(c.dataset.i,1);dibujar()};if(x.rep)$('.re',c).onclick=()=>ver(x.rep)})};
-  dibujar();
+  // vídeos nuevos de la carpeta de Drive: se mira al abrir y cada 20 s
+  let G=null,firma='',quitados=new Set();const miTurno=turno;
+  function pintaDrive(forzar){const c=$('#gd');if(!c||!G)return;const L=(G.videos||[]).filter(v=>!A.some(x=>x.drive===v.ruta)),f=JSON.stringify([G.instalado,G.carpeta,G.error,L]);if(f===firma&&!forzar)return;firma=f;
+    $$('#dvs input').forEach(i=>i.checked?quitados.delete(i.value):quitados.add(i.value));
+    const elegir=`<button type="button" class="${G.carpeta?'l':''}" id="dce">${G.carpeta?'Cambiar carpeta':'Elegir carpeta de Drive'}</button>`;
+    if(G.error)c.innerHTML=`<b>Google Drive</b><p class="suave">${esc(G.error)}</p>`;
+    else if(!G.instalado)c.innerHTML=`<b>Google Drive</b><p class="suave">${G.perdida?'No encuentro tu carpeta de Drive. Abre Google Drive en el PC y espera unos segundos.':'Para traer los vídeos desde Drive, instala «Google Drive para ordenador» e inicia sesión. Aquí aparecerán solos los vídeos nuevos.'} <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener" style="color:var(--accion)">Descargar de Google</a></p>`;
+    else if(!G.carpeta)c.innerHTML=`<div class="fila sep"><div><b>Google Drive</b><p class="suave">Elige la carpeta donde subes los vídeos. Puede tener mezclados peso, disco y jabalina.</p></div>${elegir}</div>`;
+    else c.innerHTML=`<div class="fila sep"><div><b>Google Drive: ${L.length?L.length===1?'1 vídeo nuevo':L.length+' vídeos nuevos':'no hay vídeos nuevos'}</b><p class="suave" style="overflow-wrap:anywhere">${esc(G.carpeta)}</p></div>${elegir}</div>${L.length?`<div id="dvs">${L.map(v=>`<label class="dv"><input type="checkbox" value="${esc(v.ruta)}" ${quitados.has(v.ruta)?'':'checked'}><span>${esc(v.ruta)}</span><span class="suave">${diaTxt(diaTitulo(v.nombre)||v.dia)} · ${num(v.bytes/1048576,v.bytes<1e7?1:0)} MB</span></label>`).join('')}</div><div class="fila"><button type="button" class="p" id="dto">Analizar los marcados y repartirlos</button><button type="button" id="dan">Añadir para poner día y marca</button><button type="button" id="doc">No mostrar más los marcados</button></div>`:''}`;
+    const sel=()=>{const m=new Set($$('#dvs input').filter(i=>i.checked).map(i=>i.value));return L.filter(v=>m.has(v.ruta))};
+    if($('#dce'))$('#dce').onclick=()=>carpetaDrive(G.carpeta||'',buscaDrive);
+    if($('#dan'))$('#dan').onclick=()=>{const v=sel();if(v.length)ponDrive(v)};
+    if($('#dto'))$('#dto').onclick=()=>{const v=sel();if(!v.length)return;ponDrive(v);$('#es').value='';$('#pe').value='';ajusta();empezar(false)};
+    if($('#doc'))$('#doc').onclick=async()=>{const v=sel();if(!v.length)return;try{await api('/api/drive',{method:'POST',json:{ocultar:v}});buscaDrive()}catch(e){$('#e').textContent=e.message}}}
+  async function buscaDrive(){if(turno!==miTurno||!$('#gd'))return;let g;try{g=await api('/api/drive')}catch(e){g={error:e.message}}
+    if(turno!==miTurno||!$('#gd'))return;G=g;pintaDrive();clearTimeout(relojDrive);relojDrive=setTimeout(buscaDrive,20000)}
+  dibujar();buscaDrive();
   $('#v').onchange=e=>{pon(e.target.files);e.target.value=''};
   z.ondragover=e=>{e.preventDefault();z.classList.add('on')};z.ondragleave=()=>z.classList.remove('on');
   z.ondrop=e=>{e.preventDefault();z.classList.remove('on');pon(e.dataTransfer.files)};
-  let lado='';
-  const subir=(x,alt,fps,k,n,cl)=>new Promise(fin=>{const d=new FormData();d.append('modalidad',disco?'disco':'peso');if(disco)d.append('lado',lado);d.append('altura',alt);d.append('fps_real',fps);d.append('marca',x.marca);d.append('nulo',x.nulo);if(cl)d.append('claude','1');d.append('dia',x.dia);d.append('video',x.f);
+  const subir=(x,alt,fps,k,n,cl,cfg)=>new Promise(fin=>{const d=new FormData();d.append('modalidad',cfg.es);d.append('persona',cfg.pe);d.append('sexo',cfg.sx);d.append('tipo_lanz',cfg.ti);d.append('rescate',cfg.cr);d.append('altura',alt);d.append('fps_real',fps);d.append('marca',x.marca);d.append('nulo',x.nulo);if(cl)d.append('claude','1');d.append('dia',x.dia);x.drive?d.append('drive',x.drive):d.append('video',x.f);
     const r=new XMLHttpRequest();r.open('POST','/api/lanzamientos');r.setRequestHeader('X-App','1');
-    $('#s').innerHTML=`<p class="suave" style="margin-top:14px">Copiando el vídeo${n>1?` ${k} de ${n}`:''}…</p><progress max="1" value="0"></progress>`;
-    r.upload.onprogress=p=>{const b=$('#s progress');if(b)b.value=p.loaded/p.total};
+    $('#s').innerHTML=`<p class="suave" style="margin-top:14px">${x.drive?'Trayendo de Google Drive el vídeo':'Copiando el vídeo'}${n>1?` ${k} de ${n}`:''}…</p><progress max="1" ${x.drive?'':'value="0"'}></progress>`;
+    if(!x.drive)r.upload.onprogress=p=>{const b=$('#s progress');if(b)b.value=p.loaded/p.total};
     r.onerror=()=>fin({e:'No se ha podido enviar. Comprueba que la app del PC sigue abierta.'});
     r.onload=()=>{let j={};try{j=JSON.parse(r.response)}catch{} fin(r.status===200?{id:j.id}:{e:j.error||'No se ha podido guardar el vídeo.',rep:j.repetido})};r.send(d)});
   const empezar=async cl=>{
-    if(!A.length)return;localStorage.altura=$('#a').value;const yo=turno,alt=$('#a').value,fps=$('#r').value,L=[...A];lado=$('#ld')?.value||'';$('#e').textContent='';
-    const bloquea=s=>$$('#ok,#okc,#v,.vid input,.vid select,.vid button').forEach(b=>b.disabled=s);bloquea(true);let ult=null;
+    if(!A.length)return;localStorage.altura=$('#a').value;const yo=turno,alt=$('#a').value,fps=$('#r').value,L=[...A],cfg={es:$('#es').value,pe:$('#pe').value,sx:$('#sx').value,ti:$('#ti').value,cr:$('#cr').checked?'1':'0'};$('#e').textContent='';
+    const bloquea=s=>$$('#ok,#okc,#v,#gd button,#gd input,.vid input,.vid select,.vid button').forEach(b=>b.disabled=s);bloquea(true);let ult=null;
     if(cl){$('#s').innerHTML='<p class="suave" style="margin-top:14px">Comprobando tu sesión de Claude…</p>';let q,f;try{q=await api('/api/claude')}catch(e){f=e}
       if(turno!==yo)return;$('#s').innerHTML='';
       if(f||!q.conectado){bloquea(false);if(f)$('#e').textContent=f.message;else sinSesion(q.instalado,$('#okc').textContent);return}}
-    for(const [k,x] of L.entries()){const r=await subir(x,alt,fps,k+1,L.length,cl);if(r.id){ult=r.id;A=A.filter(y=>y!==x)}else Object.assign(x,r)}
+    for(const [k,x] of L.entries()){const r=await subir(x,alt,fps,k+1,L.length,cl,cfg);if(r.id){ult=r.id;A=A.filter(y=>y!==x)}else Object.assign(x,r)}
     if(turno!==yo)return lista();
-    if(!A.length)return ver(ult);$('#s').innerHTML=ult?'<p style="margin-top:14px">Los demás vídeos ya se están analizando.</p>':'';$('#v').disabled=false;dibujar();lista()};
+    if(!A.length)return ver(ult);$('#s').innerHTML=ult?'<p style="margin-top:14px">Los demás vídeos ya se están analizando.</p>':'';bloquea(false);dibujar();buscaDrive();lista()};
   $('#f').onsubmit=e=>{e.preventDefault();empezar(false)};
   $('#okc').onclick=()=>{if($('#f').reportValidity())empezar(true)};
+}
+
+// elegir la carpeta de Drive
+async function carpetaDrive(ruta,fin){
+  let d;try{d=await api('/api/drive/carpetas?ruta='+encodeURIComponent(ruta))}catch(e){if(ruta)return carpetaDrive('',fin);dialogo('<h2>Google Drive</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message;return}
+  dialogo(`<h2>Carpeta de Drive</h2><p>Se miran los vídeos de esta carpeta y de las que tenga dentro. La app solo los lee: no cambia ni borra nada de tu Drive.</p>
+   <p style="margin-top:12px;overflow-wrap:anywhere"><b>${esc(d.ruta||d.nombre)}</b></p>
+   <div class="cps">${d.sube?`<button data-r="${esc(d.sube)}">◀ Subir un nivel</button>`:''}${d.carpetas.map(c=>`<button data-r="${esc(c.ruta)}">${esc(c.nombre)}</button>`).join('')||'<p class="suave">No tiene carpetas dentro.</p>'}</div>
+   <div class="fila"><button class="p" id="usa" ${d.ruta?'':'disabled'}>Usar esta carpeta</button><button class="x">Cancelar</button></div>`);
+  $$('[data-r]',dlg).forEach(b=>b.onclick=()=>carpetaDrive(b.dataset.r,fin));
+  $('#usa').onclick=async()=>{try{await api('/api/drive',{method:'POST',json:{carpeta:d.ruta}});dlg.close();fin()}catch(e){$('#de').textContent=e.message}};
 }
 
 async function ver(id){
   clearTimeout(reloj);const yo=++turno;actual=id;
   let d;try{d=await api('/api/lanzamientos/'+id)}catch(e){if(yo===turno)main.innerHTML=`<p class="error">${esc(e.message)}</p>`;return}
   if(yo!==turno)return;
-  const m=d.meta;if((m.modalidad||'peso')!==modo)ponModo(m.modalidad||'peso');lista();datos=d;
+  const m=d.meta,mo=m.modalidad===undefined?'peso':m.modalidad;m.modalidad=mo;if(mo&&mo!==modo)ponModo(mo);if(mo&&quien&&m.estado==='listo'&&(quien==='-'?m.persona:m.persona!==quien)){quien=localStorage.quien=''}lista();datos=d;
   if(m.estado==='listo')return pintar(d);
+  if(m.estado==='pregunta'){
+    main.innerHTML=`<h1>${esc(m.nombre)}</h1><p class="frase">¿Qué lanzamiento es?</p><p class="suave" style="margin:8px 0 16px">No lo tengo claro. Con tu respuesta la app aprende a distinguirlos.</p>
+    <video controls playsinline preload="metadata" src="/archivos/${id}/${m.video}" style="max-height:50vh;margin-bottom:16px"></video>
+    <div class="fila">${MODOS.map(x=>`<button class="p" data-es="${x}">${NOM[x]}</button>`).join('')}<button id="bo">No es un lanzamiento: borrar</button></div><p class="error" id="e" role="alert"></p>`;
+    $$('[data-es]').forEach(b=>b.onclick=()=>especialidad(b.dataset.es,b));$('#bo').onclick=borrar;return}
   if(m.estado==='error'){
-    main.innerHTML=`<h1>${esc(m.nombre)}</h1><p class="error">${esc(m.error)}</p>
-    <p style="margin:12px 0">Comprueba que la toma es lateral, que se te ve entero y que el vídeo incluye la salida del ${modo}.</p>
-    <div class="fila"><button class="p" id="re">Cambiar datos y repetir</button><button id="bo">Borrar</button></div>`;
-    $('#re').onclick=ajustes;$('#bo').onclick=borrar;return}
+    const hay=!!d.informe;
+    main.innerHTML=`<h1>${esc(m.nombre)}</h1><p class="error" role="alert"><b>${esc(m.error)}</b></p>
+    ${m.motivos&&m.motivos.length?`<ul class="suave" style="margin:8px 0 0;padding-left:20px">${m.motivos.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    <div class="fila" style="margin:18px 0"><button class="p" id="am">Marcar el lanzamiento a mano</button>${hay?`<button id="vi">Ver lo que ha salido</button><button id="ac">Está bien, usarlo así</button>`:''}<button id="cl">Probar con Claude</button></div>
+    <p class="suave">Si lo marcas a mano, la skill lo mide con tus momentos y la app aprende de ello.</p>
+    ${hay?`<img class="z" style="cursor:zoom-in;margin-top:18px;max-height:70vh" src="/archivos/${id}/hoja_eventos.jpg?v=${m.version||0}" alt="Momentos que ha elegido la app">`:''}
+    <div class="fila" style="margin-top:24px"><button id="re">Cambiar datos y repetir</button><button id="es2">Cambiar de especialidad</button><button id="bo">Borrar</button></div><p class="error" id="e" role="alert"></p>`;
+    $('#am').onclick=manual;$('#re').onclick=ajustes;$('#bo').onclick=borrar;$('#cl').onclick=claude;$('#es2').onclick=otraEspecialidad;
+    if(hay){$('#vi').onclick=()=>pintar(d);$('#ac').onclick=aceptar;$('img.z').onclick=e=>{dimg.innerHTML=`<img src="${e.target.src}" alt="">`;dimg.showModal()}}return}
   if(!$('#prog')||$('#prog').dataset.id!==id)main.innerHTML=`<h1>${esc(m.nombre)}</h1><div class="caja" id="prog" data-id="${id}" style="margin-top:20px"><h3 id="pt"></h3>
     <progress id="pb" max="1" style="margin:14px 0"></progress><p class="suave">Tarda unos minutos; más si es cámara lenta. Puedes seguir usando la app, pero no la cierres.</p></div>`;
   $('#pt').textContent=m.paso||'Preparando';$('#pb').value=m.progreso||0;
@@ -223,14 +289,14 @@ async function ver(id){
 }
 
 function pintar(d){
-  const {meta:m,informe:I,medidas:M,eventos:E}=d,f=M.fases,s=M.salida||{},c=M.caida||{},ok=d.salida_fiable,disco=m.modalidad==='disco',T=d.tipo;
+  const {meta:m,informe:I,medidas:M,eventos:E}=d,f=M.fases,s=M.salida||{},c=M.caida||{},ok=d.salida_fiable,disco=m.modalidad==='disco',jab=m.modalidad==='jabalina',ob=m.modalidad,T=d.tipo;
   const url=p=>`/archivos/${d.id}/${p}?v=${m.version||0}`;
   const ficha=i=>d.imagenes.find(x=>x.startsWith(String(i+1).padStart(2,'0')+'_'));
   const pr=I.errores.filter(e=>e.nivel==='principal'),le=I.errores.filter(e=>e.nivel!=='principal');
   const seg=i=>num(d.fichas[i].frame/M.info.fps_archivo);
   const cifra=(t,v,n)=>`<div><small>${t}</small><b>${v}</b><small>${n}</small></div>`;
   const grados=x=>x==null?'–':Math.round(x)+'°';
-  const filas=disco?d.tabla:[
+  const filas=disco||jab?d.tabla:[
    ['Derecho → izquierdo en el suelo',num(f.t_Ron_Lon)+' s','0,22–0,24 s'],
    ['Vuelo',E.vuelo_s==null?'–':E.vuelo_s<=0?'sin vuelo':num(E.vuelo_s)+' s','bajo y corto'],
    ['Izquierdo → salida del peso',num(f.t_Lon_salida)+' s','0,10–0,12 s'],
@@ -241,38 +307,48 @@ function pintar(d){
    ['Tronco al apoyar el izquierdo',f.tronco_incl_en_Lon==null?'–':Math.abs(Math.round(f.tronco_incl_en_Lon))+'° '+(f.tronco_incl_en_Lon>0?'adelante':'atrás'),'vertical o algo atrás'],
    ['Recorrido de la mano (aproximado)',num(f.recorrido_mano_m)+' m','1,41–1,69 m'],
    ['Altura de salida',num(s.altura)+' m',M.referencia_altura_salida.map(x=>num(x)).join('–')+' m']];
+  const EST={bien:['bien','sube'],revisar:['a mejorar','baja'],limite:['en el límite',''],estilo:['es su estilo',''],dudoso:['sin confirmar','']};
+  const cmp=(d.comparativa||[]).length?`<section><h2>Comparado con tu nivel</h2><p class="suave" style="margin-bottom:12px">Lo valora la skill${M.nivel?` (nivel: ${({iniciacion:'iniciación',desarrollo:'desarrollo',nacional:'nacional',elite:'élite'})[M.nivel]})`:''}. «En el límite» está dentro del error de medida y «es su estilo» no hay que corregirlo.</p><div class="tabla"><table><tr><th>Medida</th><th>Tú</th><th>Referencia</th><th></th></tr>${d.comparativa.map(x=>`<tr><td>${esc(x.medida)}</td><td>${esc(x.valor)}</td><td>${esc(x.referencia)}</td><td class="${EST[x.estado][1]}" style="white-space:nowrap">${EST[x.estado][0]}</td></tr>`).join('')}</table></div></section>`:'';
+  const J=d.mejoras,met=r=>{const u=r.metros?'m':'%',[a,b]=r.metros||r.porcentaje,k=r.metros?(jab||disco?1:2):1;return a===b?`+${num(a,k)} ${u}`:`+${num(a,k)} a +${num(b,k)} ${u}`};
+  const gana=J&&J.ajustes&&J.ajustes.length?`<section><h2>Metros que ganarías</h2><p class="suave" style="margin-bottom:12px">${J.partiendo_de_m?`Partiendo de ${num(J.partiendo_de_m,jab||disco?1:2)} m (${esc(J.origen)}). `:''}${esc(J.aviso)}</p><div class="tabla"><table><tr><th>Ajuste</th><th>Ahora</th><th>Objetivo</th><th>Ganarías</th><th>Confianza</th></tr>${J.ajustes.map(r=>`<tr><td>${esc(r.ajuste)}</td><td>${esc(r.ahora)}</td><td>${esc(r.objetivo)}</td><td style="white-space:nowrap"><b>${met(r)}</b></td><td>${esc(r.confianza)}</td></tr>`).join('')}</table></div></section>`:'';
   main.innerHTML=`<div class="fila sep"><h1>${esc(corto(m.nombre))}</h1><span>${diaTxt(m.dia,1)}</span></div>
+  ${m.motivos&&m.motivos.length?`<div class="avisos" id="av"><b>Puede que no esté bien detectado</b><ul>${m.motivos.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="fila" style="margin-top:10px"><button id="am">Marcar a mano</button><button id="ac">Está bien así</button></div></div>`:''}
+  ${d.antiguo?`<div class="avisos" id="an2">Este análisis es de una versión anterior de la skill. <button class="l" id="ac1">Actualizar este</button><button class="l" id="ac2">Actualizar todos los de ${ob}</button></div>`:''}
+  ${cajaPersona(m)}
   <p class="frase">${esc(I.resumen)}</p>
   <div class="fila" style="margin-top:16px"><button id="rv" class="p">Revisar apoyos</button><button id="cl">${I.autor==='claude'?'Repetir la revisión con Claude':'Revisar con Claude'}</button>
-   <button id="aj">Cambiar datos</button><button id="vs2">Comparar con otro</button><button id="me">${m.mejor?'Quitar como mejor del día':'Usar como mejor del día'}</button><span class="suave">${I.autor==='claude'?'Informe escrito por Claude':'Informe automático'}</span></div>
-  ${m.error?`<p class="error" role="alert">${esc(m.error)}</p>`:''}
+   <button id="aj">Cambiar datos</button><button id="vs2">Comparar con otro</button><button id="es2">Cambiar de especialidad</button><button id="me">${m.mejor?'Quitar como mejor del día':'Usar como mejor del día'}</button><span class="suave">${I.autor==='claude'?'Informe escrito por Claude':'Informe automático'}</span></div>
+  ${m.estado==='listo'&&(m.error||m.aviso)?`<p class="error" role="alert">${esc(m.error||m.aviso)}</p>`:''}
   ${T?`<section class="caja" style="margin-top:20px"><h2 style="margin-bottom:4px">Tipo de lanzador: ${esc(T.nombre)}</h2><p class="suave">Con un solo lanzamiento es provisional. Ningún tipo es mejor que otro: sirve para no corregir lo que es estilo.</p>
    <div class="ejes">${T.ejes.map(e=>`<div><span class="suave">${e.eje}${e.confianza==='nula'?'':' · confianza '+e.confianza}</span><b>${esc(e.valor)}</b><span>${esc(e.texto)}</span></div>`).join('')}</div>${T.perfil?`<p style="margin-top:14px"><b>Conserva</b> ${esc(T.perfil.conservar)}. <b>Suele fallar</b> ${esc(T.perfil.falla)}. <b>Prioriza</b> ${esc(T.perfil.priorizar)}.</p>`:''}</section>`:''}
-  <div class="cifras">${disco?cifra('Derecho → izquierdo',E.dudoso?'–':num(f.transicion_s)+' s',E.dudoso?'apoyos dudosos':'normal 0,17–0,22'):cifra('Derecho → izquierdo',num(f.t_Ron_Lon)+' s','élite 0,22–0,24')}${
+  <div class="cifras">${jab?cifra('Último derecho → bloqueo',E.dudoso?'–':num(f.entrega_s)+' s',E.dudoso?'apoyos dudosos':'élite 0,15–0,28')+cifra('Bloqueo → salida',E.dudoso?'–':num(f.final_s)+' s','élite 0,11–0,16'):disco?cifra('Derecho → izquierdo',E.dudoso?'–':num(f.transicion_s)+' s',E.dudoso?'apoyos dudosos':'normal 0,17–0,22'):cifra('Derecho → izquierdo',num(f.t_Ron_Lon)+' s','élite 0,22–0,24')}${
    cifra('Velocidad de salida',ok?num(s.v,1)+' m/s':'–',ok?'a '+num(s.altura)+' m de altura':'dato no fiable')}${
-   cifra('Ángulo de salida',ok?grados(s.angulo):'–',ok?disco?'normal 32–39°':'objetivo 34–39°':'dato no fiable')}${
-   disco?cifra(m.nulo?'Resultado':'Marca real',m.nulo?'Nulo':m.marca?num(m.marca)+' m':'–',m.nulo?NULO[m.nulo]+(m.marca?' · llegó a '+num(m.marca)+' m':''):m.marca?'':'apúntala en «Cambiar datos»'):m.nulo?cifra('Resultado','Nulo',NULO[m.nulo]+(c.marca_real?' · llegó a '+num(c.marca_real)+' m':'')):cifra(c.marca_real?'Marca real':'Caída estimada',c.marca_real?num(c.marca_real)+' m':ok?num(c.marca_estimada,1)+' m':'–',ok?(c.marca_real?'estimada '+num(c.marca_estimada,1)+' m':'entre '+num(c.intervalo_90[0],1)+' y '+num(c.intervalo_90[1],1)):'dato no fiable')}</div>
+   cifra('Ángulo de salida',ok?grados(s.angulo):'–',ok?disco?'normal 32–39°':jab?'élite 28–39°':'objetivo 34–39°':'dato no fiable')}${
+   disco||jab?cifra(m.nulo?'Resultado':'Marca real',m.nulo?'Nulo':m.marca?num(m.marca)+' m':'–',m.nulo?NULO[m.nulo]+(m.marca?' · llegó a '+num(m.marca)+' m':''):m.marca?'':'apúntala en «Cambiar datos»'):m.nulo?cifra('Resultado','Nulo',NULO[m.nulo]+(c.marca_real?' · llegó a '+num(c.marca_real)+' m':'')):cifra(c.marca_real?'Marca real':'Caída estimada',c.marca_real?num(c.marca_real)+' m':ok?num(c.marca_estimada,1)+' m':'–',ok?(c.marca_real?'estimada '+num(c.marca_estimada,1)+' m':'entre '+num(c.intervalo_90[0],1)+' y '+num(c.intervalo_90[1],1)):'dato no fiable')}</div>
   ${I.dudas.length?`<div class="avisos"><b>Antes de fiarte de los datos</b><ul>${I.dudas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   <section><h2>Qué mejorar</h2>${pr.map(e=>`<article class="caja err" style="margin-top:14px"><div><h3>${esc(e.titulo)}</h3>
     <p>${esc(e.que_pasa)}</p><p>${esc(e.importa)}</p><p><span class="suave">Causa probable:</span> ${esc(e.causa)}</p>
     <p class="idea">${esc(e.correccion)}</p><p class="suave">Ejercicios</p><ul>${e.ejercicios.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
     <div>${ficha(e.ficha)?`<img src="${url('anotadas/'+ficha(e.ficha))}" alt="${esc(d.fichas[e.ficha].titulo)}">`:''}<button class="l ir" data-i="${e.ficha}">Ver en el vídeo (${seg(e.ficha)} s)</button></div></article>`).join('')||'<p>Ningún error claro en las medidas. Mira las imágenes para lo que no se puede medir, como el giro del pie derecho.</p>'}
    ${le.length?`<p style="margin-top:16px"><b>También:</b></p><ul>${le.map(e=>`<li>${esc(e.que_pasa)} ${esc(e.correccion)}</li>`).join('')}</ul>`:''}</section>
+  ${gana}
   ${I.bien.length?`<section><h2>Qué haces bien</h2><ul>${I.bien.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
   <section><h2>Fase a fase</h2>${d.imagenes[0]?`<img class="z" style="cursor:zoom-in;margin-bottom:12px" src="${url('anotadas/'+d.imagenes[0])}" alt="Resumen de cuatro fases">`:''}
    <div class="tira">${d.imagenes.slice(1).map((x,i)=>`<button class="z"><img loading="lazy" src="${url('anotadas/'+x)}" alt="${esc(d.fichas[i]?.titulo)}"></button>`).join('')}</div></section>
   <section><h2>Vídeo</h2><video id="vid" controls playsinline preload="metadata" src="/archivos/${d.id}/${m.video}" style="max-height:70vh"></video>
-   <div id="cen" style="margin-top:10px"><button id="sa">El ${disco?'disco':'peso'} sale en este instante</button> <span class="suave">Si la app ha analizado otro momento, pausa el vídeo justo en la salida y púlsalo.</span></div>
+   <div id="cen" style="margin-top:10px"><button id="sa">${EL[ob][0].toUpperCase()+EL[ob].slice(1)} sale en este instante</button> <button id="am2">Marcar todo a mano</button> <span class="suave">Si la app ha analizado otro momento, pausa el vídeo justo en la salida y púlsalo.</span></div>
    <p class="suave" id="nov" hidden>Windows no puede reproducir este formato aquí, pero el análisis no se ve afectado.</p></section>
+  ${cmp}
   <section><h2>Datos medidos</h2><div class="tabla"><table><tr><th>Medida</th><th>Tú</th><th>Referencia</th></tr>${filas.map(r=>`<tr>${r.map(x=>`<td>${x.includes('–')&&/^–/.test(x)?'–':x}</td>`).join('')}</tr>`).join('')}</table></div></section>
-  <section><h2>${disco?'Salida del disco':'Salida y caída'}</h2>${disco?ok?`<p style="margin-bottom:14px">${num(s.v,1)} m/s, ${grados(s.angulo)} y ${num(s.altura)} m de altura. Sin aire llegaría a unos ${num(s.alcance_sin_aire_m,0)} m, pero en disco el viento y la inclinación cambian la distancia varios metros: fíate de la marca real.</p>`:'<p style="margin-bottom:14px">Con este vídeo no se puede medir la salida de forma fiable. Arriba tienes el motivo.</p>':ok?`<p>Con ${num(s.v,1)} m/s, ${grados(s.angulo)} y ${num(s.altura)} m de altura, el peso caería a unos <b>${num(c.marca_estimada)} m</b> (entre ${num(c.intervalo_90[0],1)} y ${num(c.intervalo_90[1],1)}).${c.marca_real?` Diferencia con ${m.nulo?'la distancia medida':'tu marca'}: ${num(c.diferencia_con_real)} m.`:''}${c.marcas_usadas?` Estimación ajustada con ${c.marcas_usadas===1?'una marca real tuya':c.marcas_usadas+' marcas reales tuyas'}.`:' Apunta la marca real en «Cambiar datos» y la app irá afinando la estimación.'}</p>
+  <section><h2>${disco||jab?'Salida '+DEL[ob]:'Salida y caída'}</h2>${jab?ok?`<p style="margin-bottom:14px">${num(s.v,1)} m/s, ${grados(s.angulo)}${s.ataque==null?'':`, ángulo de ataque ${grados(s.ataque)}`} y ${num(s.altura)} m de altura. La skill no estima dónde cae la jabalina: apunta la marca real.</p>`:'<p style="margin-bottom:14px">Con este vídeo no se puede medir la salida de forma fiable. Arriba tienes el motivo.</p>':disco?ok?`<p style="margin-bottom:14px">${num(s.v,1)} m/s, ${grados(s.angulo)} y ${num(s.altura)} m de altura. Sin aire llegaría a unos ${num(s.alcance_sin_aire_m,0)} m, pero en disco el viento y la inclinación cambian la distancia varios metros: fíate de la marca real.</p>`:'<p style="margin-bottom:14px">Con este vídeo no se puede medir la salida de forma fiable. Arriba tienes el motivo.</p>':ok?`<p>Con ${num(s.v,1)} m/s, ${grados(s.angulo)} y ${num(s.altura)} m de altura, el peso caería a unos <b>${num(c.marca_estimada)} m</b> (entre ${num(c.intervalo_90[0],1)} y ${num(c.intervalo_90[1],1)}).${c.marca_real?` Diferencia con ${m.nulo?'la distancia medida':'tu marca'}: ${num(c.diferencia_con_real)} m.`:''}${c.marcas_usadas?` Estimación ajustada con ${c.marcas_usadas===1?'una marca real tuya':c.marcas_usadas+' marcas reales tuyas'}.`:' Apunta la marca real en «Cambiar datos» y la app irá afinando la estimación.'}</p>
    <div class="tabla" style="margin:14px 0"><table><tr><th>¿Y si…?</th><th>Cambio en la marca</th></tr>${Object.entries(M.y_si).filter(([k])=>!k.startsWith('angulo')).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v>0?'+':''}${num(v)} m</td></tr>`).join('')}</table></div>`:'<p style="margin-bottom:14px">Con este vídeo no se puede medir la salida de forma fiable. Arriba tienes el motivo.</p>'}
-   <button id="mp">Marcar el ${disco?'disco':'peso'} a mano</button>${d.trayectoria?`<img class="z" style="cursor:zoom-in;margin-top:14px;max-height:75vh" src="${url('trayectoria.jpg')}" alt="Trayectoria del peso">`:''}</section>
+   <button id="mp">Marcar ${EL[ob]} a mano</button>${d.hoja?`<img class="z" style="cursor:zoom-in;margin-top:14px" src="${url('hoja_jabalina.jpg')}" alt="Línea de la jabalina que ha seguido la app">`:''}${d.trayectoria?`<img class="z" style="cursor:zoom-in;margin-top:14px;max-height:75vh" src="${url('trayectoria.jpg')}" alt="Trayectoria ${DEL[ob]}">`:''}</section>
   <section class="fila"><button id="ab">Abrir la carpeta con las imágenes</button><button id="bo">Borrar lanzamiento</button></section>`;
   $$('img.z,button.z img,.err img').forEach(i=>(i.closest('button')||i).onclick=()=>{dimg.innerHTML=`<img src="${i.src}" alt="${i.alt}">`;dimg.showModal()});
   const v=$('#vid');v.onerror=()=>{v.hidden=true;$('#cen').hidden=true;$('#nov').hidden=false};$('#sa').onclick=()=>enviar({segundo:v.currentTime},$('#sa'));
   $$('.ir').forEach(b=>b.onclick=()=>{v.pause();v.currentTime=d.fichas[b.dataset.i].frame/M.info.fps_archivo;v.scrollIntoView({block:'center'})});
-  $('#rv').onclick=apoyos;$('#aj').onclick=ajustes;$('#me').onclick=async e=>{e.target.disabled=true;try{await api(`/api/lanzamientos/${d.id}/mejor`,{method:'POST',json:{mejor:!m.mejor}});ver(d.id)}catch(x){dialogo('<h2>No se ha podido guardar</h2><button class="x">Cerrar</button>');$('#de').textContent=x.message;e.target.disabled=false}};$('#mp').onclick=marcar;$('#vs2').onclick=()=>duelo(d.id);$('#bo').onclick=borrar;$('#cl').onclick=claude;
+  $('#rv').onclick=apoyos;$('#aj').onclick=ajustes;$('#me').onclick=async e=>{e.target.disabled=true;try{await api(`/api/lanzamientos/${d.id}/mejor`,{method:'POST',json:{mejor:!m.mejor}});ver(d.id)}catch(x){dialogo('<h2>No se ha podido guardar</h2><button class="x">Cerrar</button>');$('#de').textContent=x.message;e.target.disabled=false}};$('#mp').onclick=marcar;$('#vs2').onclick=()=>duelo(d.id);$('#bo').onclick=borrar;$('#cl').onclick=claude;$('#es2').onclick=otraEspecialidad;$('#am2').onclick=manual;activaPersona();if($('#am')){$('#am').onclick=manual;$('#ac').onclick=aceptar}
+  if($('#ac1')){$('#ac1').onclick=()=>enviar({repetir:1});$('#ac2').onclick=async()=>{try{await api('/api/actualizar',{method:'POST',json:{modalidad:ob}});main.innerHTML='';ver(d.id)}catch(e){dialogo('<h2>No se ha podido actualizar</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message}}}
   if($('#ab'))$('#ab').onclick=()=>api(`/api/lanzamientos/${d.id}/abrir`,{method:'POST'});
 }
 dimg.onclick=()=>dimg.close();
@@ -282,14 +358,13 @@ async function enviar(json,b){if(b)b.disabled=true;try{await api(`/api/lanzamien
 
 function apoyos(){
   const F=datos.fotogramas,cerca=x=>F.reduce((a,b,i)=>Math.abs(b-x)<Math.abs(F[a]-x)?i:a,0);
-  const T={loff:['Despega el izquierdo','Último fotograma con el izquierdo atrás en el suelo'],ron:['Apoya el derecho','Primer fotograma con el derecho en el centro'],lon:['Apoya el izquierdo','Primer fotograma con el izquierdo en el contenedor'],suelta:['Sale el peso','El peso acaba de dejar los dedos']};
-  const disco=datos.meta.modalidad==='disco';let TT=T;
-  if(disco){TT={roff:['Despega el derecho','Último fotograma con el derecho en el suelo, al empezar'],...T};TT.lon=['Apoya el izquierdo','Primer fotograma con el izquierdo delante'];TT.suelta=['Sale el disco','El disco acaba de dejar la mano']}
-  const pos={};for(const k in TT)pos[k]=cerca(datos.eventos[k]??datos.eventos.ron);
-  dialogo(`<h2>Revisar apoyos</h2><p>De estos ${disco?'cinco':'cuatro'} momentos salen casi todas las medidas.${disco&&datos.eventos.zurdo?' Como es zurdo, se ve en espejo: «derecho» es el lado del brazo que lanza.':''} Si alguno no cuadra con la imagen, muévelo y recalcula.</p>
+  const disco=datos.meta.modalidad==='disco',TT=momentos(datos.meta);
+  const pos={};for(const k in TT)pos[k]=cerca(datos.eventos[k]??datos.eventos.ron??datos.eventos.lon);
+  dialogo(`<h2>Revisar apoyos</h2><p>De estos ${['','','dos','tres','cuatro','cinco'][Object.keys(TT).length]} momentos salen casi todas las medidas.${datos.eventos.zurdo?' Como es zurdo, se ve en espejo: «derecho» es el lado del brazo que lanza.':''} Si alguno no cuadra con la imagen, muévelo y recalcula.</p>
   <div class="evs">${Object.entries(TT).map(([k,t])=>`<div data-k="${k}"><h3>${t[0]}${(datos.eventos.dudosos||[]).includes(k)&&!datos.eventos.manual?' <span class="baja" style="font-size:14px">dudoso</span>':''}</h3><p class="suave" style="min-height:42px">${t[1]}</p><div class="rec"><img alt="${t[0]}"></div><div class="fila"><button data-d="-1" aria-label="Fotograma anterior">◀</button><span></span><button data-d="1" aria-label="Fotograma siguiente">▶</button></div></div>`).join('')}</div>
   ${disco?`<label style="max-width:420px;margin-bottom:16px">Cuando sale el disco, ¿cuántos pies tocan el suelo?<select id="ap">${[['','Que lo decida la app ('+({dos:'los dos',uno:'uno',ninguno:'ninguno'})[datos.medidas.apoyo_salida.apoyo]+')'],['dos','Los dos (pies fijos)'],['uno','Solo uno'],['ninguno','Ninguno (con salto)']].map(([v,t])=>`<option value="${v}" ${(datos.meta.apoyo_salida||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
-  <div class="fila"><button class="p" id="rc">Recalcular</button><button class="x">Cancelar</button></div>`);
+  <div class="fila"><button class="p" id="rc">Recalcular</button><button id="om">El lanzamiento es otro: marcarlo en el vídeo</button><button class="x">Cancelar</button></div>`);
+  $('#om').onclick=manual;
   const encuadrar=(im,n)=>{const b=datos.cuerpos[n],r=im.parentElement;if(!b||!im.naturalWidth)return;const z=r.clientHeight/(b[2]*1.35);
     im.style.width=im.naturalWidth*z+'px';im.style.left=r.clientWidth/2-b[0]*z+'px';im.style.top=r.clientHeight*.9-b[1]*z+'px'};
   $$('[data-k]',dlg).forEach(c=>{const k=c.dataset.k,pon=()=>{const n=F[pos[k]];$('img',c).onload=()=>encuadrar($('img',c),n);$('img',c).src=`/archivos/${datos.id}/esqueleto/p_${String(n).padStart(4,'0')}.jpg`;$('.fila span',c).textContent=n};
@@ -299,7 +374,8 @@ function apoyos(){
 }
 
 function marcar(){
-  const F=datos.fotogramas.filter(x=>x>datos.eventos.suelta),que=datos.meta.modalidad==='disco'?'disco':'peso';
+  const F=datos.fotogramas.filter(x=>x>datos.eventos.suelta),mo=datos.meta.modalidad,que=mo;
+  if(mo==='jabalina')return marcarJabalina(F);
   if(F.length<4)return dialogo('<h2>Marcar el '+que+'</h2><p>El vídeo termina demasiado pronto: hacen falta al menos 4 fotogramas después de la salida.</p><button class="x">Cerrar</button>');
   const P={};let i=0;
   dialogo(`<h2>Marcar el ${que} en vuelo</h2><p>Toca el centro del ${que} en cada fotograma; pasa solo al siguiente. Hacen falta al menos 4, mejor 8 o más.</p>
@@ -313,13 +389,90 @@ function marcar(){
   $('#rc').onclick=()=>enviar({peso:Object.entries(P).map(([f,p])=>[+f,p[0],p[1]])});pon();
 }
 
+// en la jabalina se marcan la punta y la cola en cada fotograma
+function marcarJabalina(F){
+  if(F.length<3)return dialogo('<h2>Marcar la jabalina</h2><p>El vídeo termina demasiado pronto: hacen falta al menos 3 fotogramas después de la salida.</p><button class="x">Cerrar</button>');
+  const P={};let i=0;
+  dialogo(`<h2>Marcar la jabalina en vuelo</h2><p id="qp"></p>
+  <div class="marcar"><img alt="Fotograma del vuelo" draggable="false"><i hidden></i><i hidden></i></div>
+  <div class="fila"><button id="an" aria-label="Fotograma anterior">◀</button><span id="nf"></span><button id="sg">Saltar ▶</button><button class="p" id="rc">Recalcular</button><button class="x">Cancelar</button></div>`);
+  const im=$('.marcar img'),pt=$$('.marcar i'),buenos=()=>Object.entries(P).filter(([,p])=>p.length===2);
+  const pon=()=>{im.src=`/archivos/${datos.id}/esqueleto/f_${String(F[i]).padStart(4,'0')}.jpg`;const p=P[F[i]]||[];pt.forEach((e,k)=>{e.hidden=!p[k];if(p[k]){e.style.left=p[k][2]*100+'%';e.style.top=p[k][3]*100+'%'}});
+    $('#qp').innerHTML=`Toca primero la <b>punta</b> y después la <b>cola</b>. Ahora: <b>${p.length===1?'la cola':'la punta'}</b>. Hacen falta al menos 3 fotogramas.`;$('#nf').textContent=`${i+1} de ${F.length} · ${buenos().length} marcados`;$('#rc').disabled=buenos().length<3};
+  im.onclick=e=>{const r=im.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;let p=P[F[i]]||[];if(p.length===2)p=[];p=[...p,[x*im.naturalWidth,y*im.naturalHeight,x,y]];P[F[i]]=p;if(p.length===2&&i<F.length-1)i++;pon()};
+  $('#an').onclick=()=>{i=Math.max(0,i-1);pon()};$('#sg').onclick=()=>{i=Math.min(F.length-1,i+1);pon()};
+  $('#rc').onclick=()=>enviar({peso:buenos().map(([f,p])=>[+f,p[0][0],p[0][1],p[1][0],p[1][1]])});pon();
+}
+
 function ajustes(){
-  const m=datos.meta;
-  dialogo(`<h2>Cambiar datos</h2><div class="campos"><label>Día del lanzamiento<input id="d2" type="date" max="${hoy()}" value="${m.dia}"></label><label>Estatura (m)<input id="a2" inputmode="decimal" value="${num(m.altura)}"></label>
-  <label>Cómo se grabó<select id="r2">${opcionesFps(m.fps_real)}</select></label><label>Marca real en metros<input id="m2" inputmode="decimal" value="${m.marca?num(m.marca):''}"></label><label>¿Válido o nulo?<select id="n2">${opcionesNulo(m.nulo)}</select></label>${m.modalidad==='disco'?`<label>Lanzador<select id="l2">${opcionesLado(m.lado)}</select></label>`:''}</div>
-  <p class="suave" style="margin-bottom:16px">El día, la marca y el nulo se guardan al momento. Un nulo no cuenta como marca. Si cambias cómo se grabó, el análisis empieza de cero.</p>
+  const m=datos.meta,per=datos.perfil||m,con=!!nombreDe(m.persona),jab=m.modalidad==='jabalina';
+  dialogo(`<h2>Cambiar datos</h2><div class="campos"><label>Día del lanzamiento<input id="d2" type="date" max="${hoy()}" value="${m.dia}"></label>${con?'':`<label>Estatura (m)<input id="a2" inputmode="decimal" value="${num(per.altura)}"></label><label>Sexo<select id="s2"><option value="H">Hombre</option><option value="M" ${per.sexo==='M'?'selected':''}>Mujer</option></select></label>`}
+  <label>Cómo se grabó<select id="r2">${opcionesFps(m.fps_real)}</select></label><label>Marca real en metros<input id="m2" inputmode="decimal" value="${m.marca?num(m.marca):''}"></label><label>¿Válido o nulo?<select id="n2">${opcionesNulo(m.nulo,m.modalidad)}</select></label><label>Nivel<select id="i2">${opcionesNivel(m.nivel)}</select></label>${m.modalidad==='peso'?`<label>Tipo de lanzamiento<select id="t2">${opcionesTipo(m.tipo_lanz)}</select></label>`:''}${jab?`<label>Jabalina<select id="j2">${[['','La de su sexo (800 o 600 g)'],...[800,700,600,500,400].map(g=>[g,g+' g'])].map(([v,t])=>`<option value="${v}" ${String(m.jabalina_g||'')===String(v)?'selected':''}>${t}</option>`).join('')}</select></label><label>Del pie a la línea (m)<input id="k2" inputmode="decimal" value="${m.linea?num(m.linea,1):''}"></label><label>Alineación (a ojo)<select id="o2">${[['','Sin definir'],['lineal','Lineal'],['envolvente','Envolvente'],['por_encima','Por encima']].map(([v,t])=>`<option value="${v}" ${(m.alineacion||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>`:''}${m.modalidad!=='peso'?`<label>Lanzador<select id="l2">${opcionesLado(m.lado)}</select></label>`:''}</div>
+  <p class="suave" style="margin-bottom:16px">${con?'La estatura y el sexo salen de la ficha de '+esc(nombreDe(m.persona))+': cámbialos en «Personas». ':''}El día y el nulo se guardan al momento. Un nulo no cuenta como marca. Si cambias cómo se grabó, el análisis empieza de cero.</p>
   <div class="fila"><button class="p" id="g">Guardar</button><button class="x">Cancelar</button></div>`);
-  $('#g').onclick=()=>enviar({dia:$('#d2').value,altura:$('#a2').value,fps_real:$('#r2').value,marca:$('#m2').value,nulo:$('#n2').value,...($('#l2')?{lado:$('#l2').value}:{})});
+  $('#g').onclick=()=>enviar({dia:$('#d2').value,...($('#a2')?{altura:$('#a2').value,sexo:$('#s2').value}:{}),nivel:$('#i2').value,...($('#t2')?{tipo_lanz:$('#t2').value}:{}),...(jab?{jabalina_g:$('#j2').value,linea:$('#k2').value,alineacion:$('#o2').value}:{}),fps_real:$('#r2').value,marca:$('#m2').value,nulo:$('#n2').value,...($('#l2')?{lado:$('#l2').value}:{})});
+}
+// ---------- especialidad, persona y marcado a mano
+async function especialidad(v,b){if(b)b.disabled=true;try{await api(`/api/lanzamientos/${datos.id}/especialidad`,{method:'POST',json:{modalidad:v}});dlg.close();main.innerHTML='';ponModo(v);ver(datos.id)}catch(e){if(b)b.disabled=false;($('#de')||$('#e')).textContent=e.message}}
+function otraEspecialidad(){dialogo(`<h2>¿De qué especialidad es?</h2><p style="margin-bottom:16px">Se analiza otra vez con la skill que elijas y la app aprende a distinguirlos.</p><div class="fila">${MODOS.map(x=>`<button class="${x===datos.meta.modalidad?'':'p'}" data-es="${x}" ${x===datos.meta.modalidad?'disabled':''}>${NOM[x]}</button>`).join('')}<button class="x">Cancelar</button></div>`);
+  $$('[data-es]',dlg).forEach(b=>b.onclick=()=>especialidad(b.dataset.es,b))}
+async function aceptar(){try{await api(`/api/lanzamientos/${datos.id}/aceptar`,{method:'POST'});main.innerHTML='';ver(datos.id)}catch(e){dialogo('<h2>No se ha podido guardar</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message}}
+async function asignar(ids,p){const r=await api('/api/personas/asignar',{method:'POST',json:{ids,persona:p}});return r.recalculados}
+function cajaPersona(m){const n=nombreDe(m.persona),s=nombreDe(m.sugerida);
+  if(n)return`<span class="fila" id="cp">Lanza <b>${esc(n)}</b>${m.persona_por==='usuario'?'':` <span class="suave">reconocido por la app</span><button class="l" data-si="${m.persona}">Sí, es ${esc(n)}</button>`}<button class="l" id="cpc">Cambiar</button></span>`;
+  return`<div class="caja" id="cp" style="margin-top:16px;padding:14px 18px"><b>¿Quién lanza?</b><p class="suave">${s?`Se parece a ${esc(s)}, pero no estoy seguro.`:gente.length?'No se parece a nadie que conozca bien.':'Pon el nombre una vez; cuando haya varios vídeos suyos, la app lo reconocerá sola.'}</p>
+   <div class="fila" style="margin-top:10px">${[...gente].sort((a,b)=>(b.id===m.sugerida)-(a.id===m.sugerida)).slice(0,8).map(p=>`<button class="${p.id===m.sugerida?'p':''}" data-si="${p.id}">${esc(p.nombre)}</button>`).join('')}<button data-si="+">Nueva persona…</button></div></div>`}
+function activaPersona(){const pon=async p=>{if(p==='+'){p=await fichaPersona();if(!p)return}
+    try{await asignar([datos.id],p);main.innerHTML='';ver(datos.id)}catch(e){dialogo('<h2>No se ha podido guardar</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message}};
+  $$('#cp [data-si]').forEach(b=>b.onclick=()=>pon(b.dataset.si));
+  if($('#cpc'))$('#cpc').onclick=()=>{dialogo(`<h2>¿Quién lanza?</h2><label style="max-width:320px;margin:12px 0 16px">Persona<select id="p3">${opcionesPersona(datos.meta.persona,'Sin persona')}</select></label><div class="fila"><button class="p" id="g3">Guardar</button><button class="x">Cancelar</button></div>`);$('#g3').onclick=()=>{const v=$('#p3').value;dlg.close();pon(v)}}}
+// ficha de una persona: devuelve su id, o null si se cancela
+function fichaPersona(p){return new Promise(fin=>{const yo=p||{altura:1.8,sexo:'H'};let hecho=null;
+  dialogo(`<h2>${p?'Ficha de '+esc(p.nombre):'Nueva persona'}</h2><p class="suave">La estatura da la escala de todas las medidas. El peso y la envergadura ajustan el tipo de lanzador en peso.</p><div class="campos"><label>Nombre<input id="q1" value="${esc(yo.nombre||'')}" maxlength="40"></label><label>Estatura (m)<input id="q2" inputmode="decimal" value="${num(yo.altura)}"></label>
+   <label>Sexo<select id="q3"><option value="H">Hombre</option><option value="M" ${yo.sexo==='M'?'selected':''}>Mujer</option></select></label><label>Brazo que lanza<select id="q4">${opcionesLado(yo.lado)}</select></label><label>Nivel<select id="q5">${opcionesNivel(yo.nivel)}</select></label>
+   <label>Peso corporal (kg, opcional)<input id="q6" inputmode="decimal" value="${yo.peso?num(yo.peso,0):''}"></label><label>Envergadura (m, opcional)<input id="q7" inputmode="decimal" value="${yo.envergadura?num(yo.envergadura):''}"></label></div>
+   <div class="fila"><button class="p" id="q8">Guardar</button><button class="x">Cancelar</button></div>`);
+  const cierra=()=>{dlg.removeEventListener('close',cierra);fin(hecho)};dlg.addEventListener('close',cierra);$('#q1').focus();
+  $('#q8').onclick=async()=>{try{const r=await api('/api/personas'+(p?'/'+p.id:''),{method:'POST',json:{nombre:$('#q1').value,altura:$('#q2').value,sexo:$('#q3').value,lado:$('#q4').value,nivel:$('#q5').value,peso:$('#q6').value,envergadura:$('#q7').value}});hecho=r.id;await cargaGente();pintaQuien();dlg.close()}catch(e){$('#de').textContent=e.message}}})}
+async function verPersonas(){
+  clearTimeout(reloj);actual=null;const yo=++turno;await lista();const r=await api('/api/personas').catch(()=>null),todos=await api('/api/lanzamientos').catch(()=>[]);if(yo!==turno||!r)return;
+  const sin=todos.filter(x=>!nombreDe(x.persona)&&x.modalidad&&(x.estado==='listo'||x.estado==='error'));
+  main.innerHTML=`<h1>Personas</h1><p class="suave" style="margin:8px 0 18px">La app compara la ropa, la silueta y las proporciones del cuerpo, no la cara, y todo se queda en este PC. Con ${r.minimo} vídeos confirmados de alguien empieza a reconocerlo; si no está segura, pregunta.</p>
+  ${r.personas.map(p=>`<div class="caja" style="margin-top:12px;padding:14px 18px"><div class="fila sep"><div><b>${esc(p.nombre)}</b><p class="suave">${num(p.altura)} m · ${p.sexo==='M'?'mujer':'hombre'}${p.lado?' · '+({diestro:p.sexo==='M'?'diestra':'diestro',zurdo:p.sexo==='M'?'zurda':'zurdo'})[p.lado]:''} · ${MODOS.filter(m=>p.videos[m]).map(m=>NOM[m]+' '+p.videos[m]).join(' · ')||'sin vídeos'} · ${p.videos.confirmados||0} confirmados</p></div><div class="fila"><button data-ed="${p.id}">Editar</button><button data-bp="${p.id}">Borrar</button></div></div></div>`).join('')}
+  <div class="fila" style="margin-top:14px"><button class="p" id="np">Nueva persona</button></div>
+  ${sin.length?`<section><h2>Vídeos sin persona</h2><p class="suave">Marca los que sean de la misma persona y di quién es.</p><div class="mini">${sin.map(x=>`<label class="caja"><img loading="lazy" src="/miniatura/${x.id}.jpg" alt=""><span><input type="checkbox" value="${x.id}"> ${NOM[x.modalidad]} · ${diaTxt(x.dia)}<br><span class="suave">${esc(corto(x.nombre))}${nombreDe(x.sugerida)?'<br>¿'+esc(nombreDe(x.sugerida))+'?':''}</span></span></label>`).join('')}</div>
+   <div class="fila" style="margin-top:14px"><button id="mt">Marcar todos</button><label class="ch">Son de<select id="sp">${opcionesPersona('','Elige…')}</select></label><button class="p" id="as">Guardar</button></div><p class="error" id="e" role="alert"></p></section>`:''}`;
+  $('#np').onclick=async()=>{if(await fichaPersona())verPersonas()};
+  $$('[data-ed]').forEach(b=>b.onclick=async()=>{if(await fichaPersona(r.personas.find(p=>p.id===b.dataset.ed)))verPersonas()});
+  $$('[data-bp]').forEach(b=>b.onclick=()=>{const p=r.personas.find(p=>p.id===b.dataset.bp);dialogo(`<h2>¿Borrar la ficha de ${esc(p.nombre)}?</h2><p style="margin-bottom:16px">Se borra su ficha y lo que la app usaba para reconocerla. Sus vídeos y análisis se quedan, sin persona.</p><div class="fila"><button class="p" id="si">Borrar ficha</button><button class="x">Cancelar</button></div>`);$('#si').onclick=async()=>{try{await api('/api/personas/'+p.id,{method:'DELETE'});dlg.close();verPersonas()}catch(e){$('#de').textContent=e.message}}});
+  if($('#as')){$('#mt').onclick=()=>$$('.mini input').forEach(i=>i.checked=true);$('#sp').onchange=async e=>{if(e.target.value!=='+')return;e.target.value='';const id=await fichaPersona();if(id)$('#sp').innerHTML=opcionesPersona(id,'Elige…')};
+    $('#as').onclick=async()=>{const ids=$$('.mini input').filter(i=>i.checked).map(i=>i.value),p=$('#sp').value;if(!ids.length||!p){$('#e').textContent='Marca algún vídeo y elige la persona.';return}try{await asignar(ids,p);verPersonas()}catch(e){$('#e').textContent=e.message}}}
+}
+// momentos del lanzamiento de cada especialidad
+function momentos(m){const T={loff:['Despega el izquierdo','Último fotograma con el izquierdo atrás en el suelo'],ron:['Apoya el derecho','Primer fotograma con el derecho en el centro'],lon:['Apoya el izquierdo','Primer fotograma con el izquierdo en el contenedor'],suelta:['Sale el peso','El peso acaba de dejar los dedos']};
+  if(m.modalidad==='disco')return{roff:['Despega el derecho','Último fotograma con el derecho en el suelo, al empezar'],...T,lon:['Apoya el izquierdo','Primer fotograma con el izquierdo delante'],suelta:['Sale el disco','El disco acaba de dejar la mano']};
+  if(m.modalidad==='jabalina')return{limp:['Empieza el impulso','Primer fotograma del último apoyo izquierdo antes del cruce'],loff:['Despega el izquierdo','Último fotograma de ese apoyo izquierdo'],ron:['Apoya el derecho','Primer fotograma del último apoyo derecho'],lon:['Bloqueo','Primer fotograma con el pie izquierdo del bloqueo en el suelo'],suelta:['Sale la jabalina','La jabalina acaba de dejar la mano']};
+  if(m.tipo_lanz==='medio')return{loff:T.loff,lon:T.lon,suelta:T.suelta};
+  if(m.tipo_lanz==='parado')return{lon:['Posición de fuerza','El punto más bajo, antes de empujar'],suelta:T.suelta};
+  return T}
+// marcar los momentos sobre el vídeo entero, aunque la app no haya encontrado nada
+async function manual(){
+  let V;try{V=await api(`/api/lanzamientos/${datos.id}/video`)}catch(e){dialogo('<h2>No se puede leer el vídeo</h2><button class="x">Cerrar</button>');$('#de').textContent=e.message;return}
+  const T=momentos(datos.meta),K=Object.keys(T),P={...(datos.meta.eventos_manual||{})},hace=datos.meta.modalidad==='peso'&&!datos.meta.tipo_lanz||datos.meta.modalidad==='disco',falta=k=>k==='suelta'||k==='lon'||k==='ron'&&hace;let f=P.suelta||datos.eventos?.suelta||Math.round(V.fotogramas/2),cual=K.length-1,pend=0;
+  for(const k in P)if(!T[k]||!P[k])delete P[k];
+  dialogo(`<h2>Marcar el lanzamiento a mano</h2><p class="suave">Mueve el vídeo hasta cada momento y pulsa su botón. Empieza por la salida: es lo más fácil de ver.${datos.perfil&&datos.perfil.lado==='zurdo'?' Como es zurdo, «derecho» es el pie del lado del brazo que lanza.':''}</p>
+   <div style="text-align:center;margin:12px 0"><img id="mf" alt="Fotograma del vídeo" style="max-height:54vh;margin:auto"></div>
+   <input type="range" id="mr" min="0" max="${V.fotogramas-1}" value="${f}" style="padding:0" aria-label="Fotograma">
+   <div class="fila" style="justify-content:center;margin:8px 0 14px"><button data-s="-10">◀◀</button><button data-s="-1" aria-label="Fotograma anterior">◀</button><span id="mn" style="min-width:110px;text-align:center"></span><button data-s="1" aria-label="Fotograma siguiente">▶</button><button data-s="10">▶▶</button></div>
+   <div class="moms">${K.map(k=>`<div data-k="${k}"><button data-p="${k}"><b>${T[k][0]}</b>${falta(k)?'':' <span class="suave">si se ve</span>'}</button><p class="suave">${T[k][1]}</p><span class="fila"><button class="l" data-v="${k}" hidden></button><button class="l" data-q="${k}" hidden>Quitar</button></span></div>`).join('')}</div>
+   <div class="fila" style="margin-top:14px"><button class="p" id="ma">Analizar con estos momentos</button><button class="x">Cancelar</button></div>`);
+  const im=$('#mf');let ocupado=false;
+  const trae=()=>{if(ocupado){pend=1;return}ocupado=true;pend=0;const n=f;im.style.opacity=.45;im.onload=im.onerror=()=>{ocupado=false;im.style.opacity=1;if(pend)trae()};im.src=`/fotograma/${datos.id}/${n}.jpg`};
+  const pon=n=>{f=Math.max(0,Math.min(V.fotogramas-1,n));$('#mr').value=f;$('#mn').textContent=`${f} · ${num(f/V.fps)} s`;trae()};
+  const marca=()=>{K.forEach(k=>{const v=$(`[data-v="${k}"]`,dlg),q=$(`[data-q="${k}"]`,dlg);v.hidden=q.hidden=P[k]==null;v.textContent='Fotograma '+P[k]});$('#ma').disabled=K.some(k=>falta(k)&&P[k]==null)};
+  $('#mr').oninput=e=>pon(+e.target.value);$$('[data-s]',dlg).forEach(b=>b.onclick=()=>pon(f+ +b.dataset.s));
+  $$('[data-p]',dlg).forEach(b=>b.onclick=()=>{P[b.dataset.p]=f;marca()});$$('[data-v]',dlg).forEach(b=>b.onclick=()=>pon(P[b.dataset.v]));$$('[data-q]',dlg).forEach(b=>b.onclick=()=>{delete P[b.dataset.q];marca()});
+  $('#ma').onclick=()=>enviar({eventos:P},$('#ma'));pon(f);marca();
 }
 function borrar(){
   dialogo(`<h2>¿Borrar «${esc(datos.meta.nombre)}»?</h2><p style="margin-bottom:16px">Se borran el análisis y la copia del vídeo que guarda la app. Tu vídeo original no se toca.</p><div class="fila"><button class="p" id="si">Borrar</button><button class="x">Cancelar</button></div>`);
@@ -336,14 +489,35 @@ async function claude(){
     sinSesion(e.datos.instalado,'Revisar con Claude')}};
 }
 async function comparar(){
-  clearTimeout(reloj);actual=null;turno++;const yo=turno,l=await lista();if(yo!==turno)return;
+  clearTimeout(reloj);actual=null;turno++;const yo=turno,l=deUno(await lista());if(yo!==turno)return;
   const med=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((p,c)=>p+c)/v.length:null},nul=a=>{const n=a.filter(x=>x.nulo).length;return n?` <span class="suave">(${n===1?'1 nulo':n+' nulos'})</span>`:''},mej=a=>{const v=a.filter(x=>!x.nulo).map(x=>x.marca).filter(Boolean);return v.length?Math.max(...v):null};
   const G=porDias(l),top=mej(l),mes=hoy().slice(0,7),este=l.filter(x=>x.dia.startsWith(mes)).length;
   const c=(t,v,n)=>`<div><small>${t}</small><b>${v}</b><small>${n}</small></div>`;
-  main.innerHTML=`<h1>Días</h1>`+(l.length?`<div class="cifras">${c('Días de lanzamiento',G.length,'con vídeo analizado')}${c('Lanzamientos',l.length,este+' este mes')}${c('Mejor marca',top?num(top)+' m':'–',top?diaTxt(l.find(x=>x.marca===top&&!x.nulo).dia):'apunta tus marcas reales')}${c('Derecho → izquierdo',num(med(G[0].l,'t'))+' s','media del último día')}</div>
+  main.innerHTML=`<h1>Días</h1>${titQuien()}`+(l.length?`<div class="cifras">${c('Días de lanzamiento',G.length,'con vídeo analizado')}${c('Lanzamientos',l.length,este+' este mes')}${c('Mejor marca',top?num(top)+' m':'–',top?diaTxt(l.find(x=>x.marca===top&&!x.nulo).dia):'apunta tus marcas reales')}${c('Derecho → izquierdo',num(med(G[0].l,'t'))+' s','media del último día')}</div>
   <section><h2>Por días</h2><div class="tabla"><table><tr><th>Día</th><th>Lanzamientos</th><th>Mejor marca</th><th>Derecho → izquierdo (media)</th><th>Velocidad (media)</th></tr>${G.map(g=>`<tr><td>${diaTxt(g.dia)}</td><td>${g.l.length}${nul(g.l)}</td><td>${mej(g.l)?num(mej(g.l))+' m':'–'}</td><td>${med(g.l,'t')==null?'–':num(med(g.l,'t'))+' s'}</td><td>${med(g.l,'v')==null?'–':num(med(g.l,'v'),1)+' m/s'}</td></tr>`).join('')}</table></div>
   <p class="suave" style="margin-top:8px">Busca que baje el tiempo entre apoyos y suba la velocidad. La velocidad solo cuenta los vídeos en lateral.</p></section>
-  ${G.map(g=>`<section><h2>${diaTxt(g.dia,1)}</h2><div class="tabla"><table><tr><th>Lanzamiento</th><th>Derecho → izquierdo</th><th>Velocidad</th><th>Ángulo</th><th>Marca</th><th>Lo primero a trabajar</th></tr>${g.l.map((x,i)=>`<tr><td><button class="l" data-id="${x.id}" style="padding:0;min-height:0;text-align:left">${i+1}. ${esc(corto(x.nombre))}</button></td><td>${x.t==null?'–':num(x.t)+' s'}</td><td>${x.v?num(x.v,1)+' m/s':'–'}</td><td>${x.angulo?Math.round(x.angulo)+'°':'–'}</td><td>${marcaTxt(x)||'–'}</td><td>${esc(x.estado==='listo'?x.foco||'Nada claro':x.estado)}</td></tr>`).join('')}</table></div></section>`).join('')}`:'<p style="margin-top:14px">Todavía no hay lanzamientos analizados.</p>');
+  ${G.map(g=>`<section><h2>${diaTxt(g.dia,1)}</h2><div class="tabla"><table><tr><th>Lanzamiento</th><th>Derecho → izquierdo</th><th>Velocidad</th><th>Ángulo</th><th>Marca</th><th>Lo primero a trabajar</th></tr>${g.l.map((x,i)=>`<tr><td><button class="l" data-id="${x.id}" style="padding:0;min-height:0;text-align:left">${i+1}. ${esc(corto(x.nombre))}</button></td><td>${x.t==null?'–':num(x.t)+' s'}</td><td>${x.v?num(x.v,1)+' m/s':'–'}</td><td>${x.angulo?Math.round(x.angulo)+'°':'–'}</td><td>${marcaTxt(x)||'–'}</td><td>${esc(x.estado==='listo'?x.foco||'Nada claro':x.estado==='error'?'Hay que revisarlo':x.estado)}</td></tr>`).join('')}</table></div></section>`).join('')}`:'<p style="margin-top:14px">Todavía no hay lanzamientos analizados.</p>');
+  $$('[data-id]',main).forEach(b=>b.onclick=()=>ver(b.dataset.id));
+}
+// ---------- lo que la app va aprendiendo con cada lanzamiento
+async function aprendizaje(){
+  clearTimeout(reloj);actual=null;const yo=++turno;lista();let d;try{d=await api('/api/aprendizaje?modalidad='+modo+(quien&&quien!=='-'?'&persona='+quien:''))}catch(e){if(yo===turno)main.innerHTML=`<p class="error">${esc(e.message)}</p>`;return}
+  if(yo!==turno)return;
+  const D=d.distancia,G=d.angulo,c=(t,v,n)=>`<div><small>${t}</small><b>${v}</b><small>${n}</small></div>`,N={roff:'Despega el derecho',limp:'Empieza el impulso',...EVT};
+  const nom=p=>p.id?`<button class="l" data-id="${p.id}" style="padding:0;min-height:0;text-align:left">${esc(corto(p.nombre))}</button><br><span class="suave">${diaTxt(p.dia)}</span>`:'<span class="suave">Ya venía con la skill</span>';
+  const X=d.especialidad,Y=d.personas,pc=(a,b)=>b?`${a} de ${b}`:'–';
+  const otros=`<section><h2>Especialidad</h2><p>${X.videos?`Ha aprendido de ${X.videos} ${X.videos===1?'vídeo confirmado':'vídeos confirmados'}. Probando cada uno sin contar con él, tiene clara la especialidad en ${X.claros} y acierta ${pc(X.bien,X.claros)}. En los demás pregunta.`:'Todavía no hay vídeos con los que aprender.'}</p></section>
+  <section><h2>Personas</h2><p>${Y.videos?`${Y.cuantos.map(p=>`${esc(p.nombre)}: ${p.videos}`).join(', ')} ${Y.videos===1?'vídeo confirmado':'vídeos confirmados'}. Probando cada uno sin contar con él, reconocería solos ${Y.solos} de ${Y.videos} y acertaría ${pc(Y.bien,Y.solos)}.`:`Todavía no has dicho de quién es ningún vídeo. Hazlo en «Personas»: con ${Y.minimo} de la misma persona empieza a reconocerla.`}</p></section>`;
+  const mejora=D&&D.error_con!=null&&D.error_con<D.error_sin;
+  main.innerHTML=`<h1>Aprendizaje</h1><p class="suave" style="margin:8px 0 0">${D?'Cada marca real y cada apoyo que compruebas enseñan algo a la app. Aquí ves qué ha aprendido y cuánto acierta.':'Cada vídeo en el que compruebas los apoyos enseña en qué falla la app.'}</p>
+  ${D?`<div class="cifras">${c('Marcas de las que aprende',D.pares.length,D.nuevos===1?'1 nueva en la app':D.nuevos+' nuevas en la app')}${c('Error sin ajustar',D.error_sin==null?'–':num(D.error_sin)+' m','de media')}${c('Error con lo aprendido',D.error_con==null?'–':num(D.error_con)+' m','de media')}${c('Ajuste que aplica',D.factor?(D.factor<1?'−':'+')+num(Math.abs(D.factor-1)*100,1)+' %':'–','sobre la distancia medida')}</div>
+  <section><h2>Distancia</h2><p>${mejora?D.error_con<.8*D.error_sin?'El ajuste funciona: acerca la estimación a tus marcas.':'El ajuste mejora un poco la estimación. Con más marcas de tomas laterales afinará más.':D.error_con==null?'Hacen falta al menos 3 marcas para saber si el ajuste mejora.':'De momento el ajuste no mejora la estimación: hacen falta más marcas.'} Se usa solo en cada análisis nuevo. La columna «con lo aprendido» se calcula sin contar ese lanzamiento, para que la prueba sea justa.</p>
+  <div class="tabla" style="margin-top:14px"><table><tr><th>Lanzamiento</th><th>Marca real</th><th>Sin ajustar</th><th>Con lo aprendido</th><th>Diferencia</th></tr>${D.pares.map(p=>`<tr><td>${nom(p)}</td><td>${num(p.real)} m</td><td>${num(p.estimada)} m</td><td>${p.ajustada?num(p.ajustada)+' m':'–'}</td><td>${p.ajustada?(p.ajustada>p.real?'+':'')+num(p.ajustada-p.real).replace('-','−')+' m':'–'}</td></tr>`).join('')}</table></div>
+  ${D.fuera.length?`<h3 style="margin:24px 0 10px">Marcas que no cuentan</h3><div class="tabla"><table><tr><th>Lanzamiento</th><th>Marca real</th><th>Por qué</th></tr>${D.fuera.map(p=>`<tr><td>${nom(p)}</td><td>${num(p.real)} m</td><td>${esc(p.motivo)}</td></tr>`).join('')}</table></div>`:''}</section>
+  <section><h2>Tu ángulo de salida óptimo</h2>${G.angulo_optimo&&!G.aviso?`<p>Con ${G.lanzamientos} lanzamientos, tu mejor ángulo sale en <b>${num(G.angulo_optimo,0)}°</b>; ahora lanzas a ${num(G.angulo_medio_actual,0)}° de media.${G.lanzamientos<8?' Con tan pocos es solo una orientación.':''}</p>`:`<p>${G.lanzamientos<3?`Llevas ${G.lanzamientos} de los 3 lanzamientos laterales fiables que hacen falta`:'Todavía no se puede calcular'}. ${G.aviso?'En los que hay, la velocidad no baja al subir el ángulo, así que no se puede sacar un óptimo.':'Los ángulos tienen que separarse al menos 4° entre ellos.'}</p>`}</section>`:''}
+  <section><h2>Apoyos</h2>${d.apoyos.length?`<p>${d.comprobados===1?'Has comprobado 1 vídeo':'Has comprobado '+d.comprobados+' vídeos'} en «Revisar apoyos». Esto es lo que acertó la app antes de que los corrigieras.</p><div class="tabla" style="margin-top:14px"><table><tr><th>Momento</th><th>Acertados (±1 fotograma)</th><th>Hacia dónde falla</th></tr>${d.apoyos.map(a=>`<tr><td>${N[a.evento]}</td><td>${a.bien} de ${a.n}</td><td>${Math.abs(a.desvio_ms)<10?'sin tendencia clara':a.desvio_ms>0?`lo pone ${a.desvio_ms} ms antes`:`lo pone ${-a.desvio_ms} ms después`}</td></tr>`).join('')}</table></div>`:'<p>Todavía no has comprobado ningún vídeo. Abre uno, pulsa «Revisar apoyos» y después «Recalcular», aunque no cambies nada.</p>'}
+  <p style="margin-top:10px">${Object.keys(d.correccion).length?'Como falla siempre hacia el mismo lado, ya corrige sola: '+Object.entries(d.correccion).map(([k,v])=>`${N[k].toLowerCase()}, ${Math.abs(v)} ms ${v>0?'después':'antes'}`).join('; ')+'.':'Cuando haya 4 vídeos comprobados en los que falle siempre hacia el mismo lado, lo corregirá sola, pero solo si la prueba dice que así acierta más.'}${Object.keys(d.umbrales).length?' También ha aprendido a desconfiar antes de algunos apoyos.':''}</p>
+  <p class="suave" style="margin-top:10px">La app aprende con lo que confirmas. La skill y los modelos que siguen el cuerpo no cambian.</p></section>${otros}`;
   $$('[data-id]',main).forEach(b=>b.onclick=()=>ver(b.dataset.id));
 }
 // ---------- evolución: el mejor lanzamiento de cada entrenamiento
@@ -366,7 +540,17 @@ const PARES={peso:[
  {k:'angulo',t:'Ángulo de salida',u:'°',d:0,banda:[32,39],margen:2.5},
  {k:'rodilla',t:'Rodilla derecha al apoyar el izquierdo',u:'°',d:0,banda:[120,130],margen:8},
  {k:'cede',t:'Lo que cede la rodilla izquierda',u:'°',d:0,banda:[0,10],margen:8},
- {k:'subida',t:'Subida de cadera antes del izquierdo',u:'cm',d:0,banda:[0,5],margen:3}]};
+ {k:'subida',t:'Subida de cadera antes del izquierdo',u:'cm',d:0,banda:[0,5],margen:3}],
+ jabalina:[
+ {k:'marca',t:'Marca',u:'m',d:2,sube:1,margen:.7,val:x=>x.nulo?null:x.marca??null,nota:()=>'real'},
+ {k:'v',t:'Velocidad de salida',u:'m/s',d:1,sube:1,margen:1},
+ {k:'final',t:'Bloqueo → salida',u:'s',d:2,banda:[.11,.16],margen:.04},
+ {k:'t',t:'Último derecho → bloqueo',u:'s',d:2,banda:[.14,.28],margen:.04},
+ {k:'base',t:'Base: último derecho a bloqueo',u:'m',d:2,sube:1,margen:.12},
+ {k:'bloqueo',t:'Rodilla izquierda al bloquear',u:'°',d:0,banda:[155,180],margen:8},
+ {k:'cede',t:'Lo que cede la rodilla izquierda',u:'°',d:0,banda:[0,20],margen:8},
+ {k:'angulo',t:'Ángulo de salida',u:'°',d:0,banda:[28,39],margen:2.5},
+ {k:'ataque',t:'Ángulo de ataque',u:'°',d:0,banda:[0,8],margen:4}]};
 const PAR=()=>PARES[modo];
 const valor=(p,x)=>{const v=p.val?p.val(x):x[p.k];return v??null};
 const uni=(p,v)=>num(v,p.d)+(p.u==='°'?'°':' '+p.u);
@@ -401,7 +585,7 @@ function grafica(p,E){
   return`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(p.t)} en cada entrenamiento">${g}</svg>`}
 
 async function evolucion(){
-  clearTimeout(reloj);actual=null;const yo=++turno,l=await lista();if(yo!==turno)return;
+  clearTimeout(reloj);actual=null;const yo=++turno,l=deUno(await lista());if(yo!==turno)return;
   const E=porDias(l).map(g=>({dia:g.dia,n:g.l.length,...(mejorDe(g.l)||{})})).filter(e=>e.x).reverse();
   if(!E.length){main.innerHTML='<h1>Evolución</h1><p style="margin-top:14px">Todavía no hay lanzamientos analizados.</p>';return}
   const modo=localStorage.evoModo==='primero'?'primero':'anterior',ult=E[E.length-1];
@@ -410,10 +594,10 @@ async function evolucion(){
   const C=PAR().map(p=>{const r=ref(p,E.length-1);return{p,r,c:r&&cambio(p,ult.x,r.x)}}),dice=r=>C.filter(q=>q.c&&Math.sign(q.c.r)===r).map(q=>q.p.t.toLowerCase());
   const fr=E.length<2?'Este es tu primer entrenamiento. Cuando analices lanzamientos de otro día, aquí verás qué cambia.':[[1,'Mejora'],[-1,'Empeora'],[0,'Sin cambio claro']].map(([r,t])=>dice(r).length?`<b>${t}:</b> ${esc(dice(r).join(', '))}.`:'').filter(Boolean).join(' ')||'Aún no hay ningún parámetro medido en dos entrenamientos: hacen falta vídeos laterales.';
   const cl=c=>c.r>0?'sube':c.r<0?'baja':'suave',faltan=E.filter(e=>!e.x.lateral).length;
-  main.innerHTML=`<h1>Evolución por entrenamiento</h1><p class="suave" style="margin:8px 0 0">De cada día se compara solo el mejor lanzamiento. Último entrenamiento: ${diaTxt(ult.dia,1)}.</p>
+  main.innerHTML=`<h1>Evolución por entrenamiento</h1>${titQuien()}<p class="suave" style="margin:8px 0 0">De cada día se compara solo el mejor lanzamiento. Último entrenamiento: ${diaTxt(ult.dia,1)}.</p>
   <p class="frase">${fr}</p>
   ${E.length>2?`<label style="max-width:280px;margin-top:16px">Comparar con<select id="mo"><option value="anterior">el entrenamiento anterior</option><option value="primero" ${modo==='primero'?'selected':''}>el primer entrenamiento</option></select></label>`:''}
-  <div class="graf">${C.map(({p,r,c})=>{const v=valor(p,ult.x);return`<article class="caja"><h3>${p.t}</h3><p class="cab"><b>${v==null?'–':uni(p,v)}</b> ${c?`<span class="${cl(c)}">${c.pal}</span> <span class="suave">${c.txt} frente al ${fechaC(r.dia)}</span>`:`<span class="suave">${v==null?'sin dato fiable el último día':'sin otro día con qué comparar'}</span>`}</p>${grafica(p,E)}<p class="suave pie">${p.k==='marca'?PARES.disco.includes(p)?'Marca real':'● real  ○ estimada por la app':p.banda?`Franja: objetivo ${num(p.banda[0],p.d)}–${uni(p,p.banda[1])}`:'Cuanto más, mejor'}</p></article>`}).join('')}</div>
+  <div class="graf">${C.map(({p,r,c})=>{const v=valor(p,ult.x);return`<article class="caja"><h3>${p.t}</h3><p class="cab"><b>${v==null?'–':uni(p,v)}</b> ${c?`<span class="${cl(c)}">${c.pal}</span> <span class="suave">${c.txt} frente al ${fechaC(r.dia)}</span>`:`<span class="suave">${v==null?'sin dato fiable el último día':'sin otro día con qué comparar'}</span>`}</p>${grafica(p,E)}<p class="suave pie">${p.k==='marca'?!PARES.peso.includes(p)?'Marca real':'● real  ○ estimada por la app':p.banda?`Franja: objetivo ${num(p.banda[0],p.d)}–${uni(p,p.banda[1])}`:'Cuanto más, mejor'}</p></article>`}).join('')}</div>
   ${faltan?`<div class="avisos">${faltan===1?'En un día el vídeo elegido no es':'En '+faltan+' días el vídeo elegido no es'} lateral: de ahí solo se usa el tiempo entre apoyos. Para comparar todo, graba siempre en lateral.</div>`:''}
   <section><h2>Tabla de diferencias</h2><div class="tabla"><table class="evo"><tr><th>Entrenamiento</th>${PAR().map(p=>`<th>${p.t}</th>`).join('')}</tr>${E.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<tr><td><b>${diaTxt(e.dia)}</b><br><button class="l" data-id="${e.x.id}">${esc(corto(e.x.nombre))}</button><br><span class="suave">${e.n>1?`de ${e.n}: `:''}${e.por}</span></td>${PAR().map(p=>{const v=valor(p,e.x),r=ref(p,i),c=r&&v!=null&&cambio(p,e.x,r.x);return`<td>${v==null?'–':uni(p,v)}${p.k==='marca'&&v!=null&&!e.x.marca?' <span class="suave">est.</span>':''}${c?`<br><span class="${cl(c)} dif">${c.pal[0]} ${c.txt}</span>`:''}</td>`}).join('')}</tr>`).join('')}</table></div>
   <p class="suave" style="margin-top:10px">▲ mejor, ▼ peor, = sin cambio claro: la diferencia es menor que el margen de error de la medida, o los dos días están dentro del objetivo. Si el mejor del día no es el que toca, ábrelo y pulsa «Usar como mejor del día».</p></section><div id="tip" role="status" hidden></div>`;
@@ -431,7 +615,7 @@ async function duelo(a,b){
   // por defecto: el mejor del último día frente al mejor del anterior
   a=a||(mejorDe(G[0].l)||{x:orden[0]}).x.id;
   if(!b||b===a){const dia=l.find(x=>x.id===a).dia,g=G.find(g=>g.dia!==dia);b=((g&&mejorDe(g.l))||{x:orden.find(x=>x.id!==a)}).x.id}
-  const op=s=>G.map(g=>`<optgroup label="${diaTxt(g.dia)}">${g.l.map((x,i)=>`<option value="${x.id}" ${x.id===s?'selected':''}>${i+1}. ${esc(corto(x.nombre))}${marcaTxt(x)?' · '+marcaTxt(x):''}</option>`).join('')}</optgroup>`).join('');
+  const op=s=>[...gente.map(p=>[p.nombre+' · ',l.filter(x=>x.persona===p.id)]),['',l.filter(x=>!nombreDe(x.persona))]].flatMap(([n,q])=>porDias(q).map(g=>[n,g])).map(([n,g])=>`<optgroup label="${esc(n)}${diaTxt(g.dia)}">${g.l.map((x,i)=>`<option value="${x.id}" ${x.id===s?'selected':''}>${i+1}. ${esc(corto(x.nombre))}${marcaTxt(x)?' · '+marcaTxt(x):''}</option>`).join('')}</optgroup>`).join('');
   main.innerHTML=`<h1>Comparar lanzamientos</h1><p class="suave" style="margin:8px 0 18px">Los dos empiezan y terminan a la vez, aunque uno dure más. El lanzador sale siempre al mismo tamaño.</p>
   <div class="duelo"><div><label>Izquierda<select id="da">${op(a)}</select></label><canvas id="ca" width="480" height="640" role="img" aria-label="Lanzamiento de la izquierda"></canvas><div class="fila pie2"><button class="l" data-ini="0">Empieza aquí</button><button class="l" data-ver="0">Ver análisis</button></div></div>
   <div><label>Derecha<select id="db">${op(b)}</select></label><canvas id="cb" width="480" height="640" role="img" aria-label="Lanzamiento de la derecha"></canvas><div class="fila pie2"><button class="l" data-ini="1">Empieza aquí</button><button class="l" data-ver="1">Ver análisis</button></div></div></div>
@@ -494,7 +678,7 @@ async function duelo(a,b){
   $$('[data-ini]').forEach(x=>x.onclick=async()=>{if(!D)return;const i=+x.dataset.ini;para();try{await api(`/api/lanzamientos/${ids()[i]}/inicio`,{method:'POST',json:{inicio:+cv[i].dataset.f}});if(!vivo())return;await abre();t=0;if(C===null)t=momento(i,D[i].inicio);pinta()}catch(e){$('#dc').textContent=e.message}});
   abre();
 }
-$('#nuevo').onclick=nuevo;$('#evo').onclick=comparar;$('#prog').onclick=evolucion;$('#due').onclick=()=>duelo();ponModo(modo);$$('[data-m]').forEach(b=>b.onclick=()=>{ponModo(b.dataset.m);nuevo()});nuevo();
+$('#nuevo').onclick=nuevo;$('#evo').onclick=comparar;$('#evn').onclick=evolucion;$('#psn').onclick=verPersonas;$('#quien').onchange=e=>{quien=localStorage.quien=e.target.value;lista()};$('#apr').onclick=aprendizaje;$('#due').onclick=()=>duelo();ponModo(modo);$$('[data-m]').forEach(b=>b.onclick=()=>{ponModo(b.dataset.m);nuevo()});nuevo();
 </script>
 </body>
 </html>

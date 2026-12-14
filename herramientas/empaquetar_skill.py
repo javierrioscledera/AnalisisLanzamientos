@@ -1,4 +1,4 @@
-"""Crea dist/*.skill: las skills de peso y de disco, listas para guardarlas en Claude."""
+"""Crea dist/*.skill: las skills de peso, disco y jabalina, listas para guardarlas en Claude."""
 import pathlib
 import zipfile
 

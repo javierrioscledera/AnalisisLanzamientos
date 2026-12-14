@@ -1,16 +1,16 @@
-# Análisis de lanzamiento de peso y disco por vídeo
+# Análisis de lanzamiento de peso, disco y jabalina por vídeo
 
 [![Pruebas](https://github.com/javierrioscledera/AnalisisLanzamientos/actions/workflows/ci.yml/badge.svg)](https://github.com/javierrioscledera/AnalisisLanzamientos/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-blue)
 [![Licencia AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-green)](LICENSE)
 
-Aplicación de escritorio que convierte un vídeo lateral de un lanzamiento de peso (técnica rotatoria) o de disco en medidas
+Aplicación de escritorio que convierte un vídeo lateral de un lanzamiento de peso, disco o jabalina en medidas
 biomecánicas, un informe de entrenador y un seguimiento entre entrenamientos. Todo se calcula en el propio PC, sin GPU
 y sin subir el vídeo a ningún sitio.
 
 **Autor:** Javier Ríos Cledera ([@javierrioscledera](https://github.com/javierrioscledera))
 
-> **In short:** a local desktop app that turns a side-view shot put or discus video into biomechanical measurements (release
+> **In short:** a local desktop app that turns a side-view shot put, discus or javelin video into biomechanical measurements (release
 > speed, angle, height, foot-contact timing), coaching feedback and progress tracking. It combines YOLO and RTMPose
 > pose estimation, optical-flow camera stabilisation and projectile physics, and is tested end to end against a synthetic
 > thrower with known ground truth.
@@ -31,7 +31,11 @@ y sin subir el vídeo a ningún sitio.
 - **Sigue la evolución**: compara el mejor lanzamiento de cada día y solo llama mejora a lo que supera el error de medida.
 - **Avisa cuando no se puede fiar**: toma en diagonal, piernas confundidas, pocos puntos del peso o fps incorrectos.
 - **Compara dos lanzamientos** lado a lado, sincronizados por el inicio, los apoyos o la salida.
-- **Disco**: diestros y zurdos, con el tipo de lanzador (final con pies fijos o con salto, ritmo y salida).
+- **Disco y jabalina**: diestros y zurdos, con el tipo de lanzador y la comparación con su nivel.
+- **Reparte los vídeos solo**: reconoce la especialidad por cómo se mueve el lanzador y, si no está claro, pregunta. Puede leer una carpeta de Google Drive.
+- **Separa por personas**: con tres vídeos confirmados empieza a reconocer a cada una por ropa, silueta y proporciones, sin usar la cara.
+- **Sabe cuándo ha fallado**: si los apoyos son dudosos o los tiempos imposibles, puede recurrir a Claude; si tampoco lo ve, dice por qué y deja marcarlo a mano.
+- **Aprende de las correcciones**: ajusta distancias, apoyos y reparto, y solo aplica una corrección si mejora al probarla con los demás vídeos. Los modelos no se reentrenan.
 
 ## Probarlo sin vídeos
 
@@ -87,7 +91,11 @@ flowchart LR
 ```
 app/
   ejecutar_peso.py     lanza el motor de peso y muestra su progreso
-  entrenador*.py       reglas que convierten las medidas en un informe (peso y disco)
+  entrenador*.py       reglas que convierten las medidas en un informe (peso, disco y jabalina)
+  especialidad.py      reconoce si el vídeo es de peso, disco o jabalina
+  personas.py          fichas y reconocimiento de cada lanzador
+  fallos.py            señales de que algo se ha detectado mal
+  aprendizaje.py       lo que se aprende de marcas y correcciones
   comparador.py        imágenes y sincronización para comparar dos lanzamientos
   servidor.py          API local (Flask + Waitress) y cola de trabajo
   web/                 interfaz en HTML, CSS y JavaScript sin dependencias
@@ -95,6 +103,7 @@ app/
 skill/
   analisis-tecnica-peso/   motor de peso; también es una skill de Claude
   analisis-tecnica-disco/  motor de disco; también es una skill de Claude
+  analisis-tecnica-jabalina/  motor de jabalina; también es una skill de Claude
 demo/                  lanzador sintético y datos de demostración
 herramientas/          empaquetado de las skills
 tests/                 pruebas del motor, las reglas y la API
@@ -114,8 +123,9 @@ añadido); la estabilización, los apoyos, la trayectoria y las medidas son las 
 | Demo 6 | 10,5 → 10,4 m/s | 36 → 35° | 12,9 → 12,7 m |
 
 Esto valida la geometría y la física, no la precisión de los detectores. Con vídeo real la evidencia es todavía pequeña: en cuatro
-lanzamientos de peso laterales con marca medida, la caída sin ajustar se sobrestimó entre un 1 y un 13 %. El motor de disco solo se ha
-probado con un lanzamiento real y con simulaciones, y las pruebas automáticas no lo cubren.
+lanzamientos de peso laterales con marca medida, la caída sin ajustar se sobrestimó entre un 1 y un 13 %. Los motores de disco y
+jabalina solo se han probado con unos pocos lanzamientos reales sin marca medida, y las pruebas automáticas no los cubren. El reparto por
+especialidad acertó en 17 de 23 vídeos y preguntó en los otros 6, pero se ajustó con esos mismos vídeos.
 
 ```bash
 ruff check .
@@ -124,7 +134,7 @@ pytest
 
 ## Límites
 
-- Peso: solo lanzadores diestros con técnica rotatoria. Siempre en toma lateral: en diagonal no da velocidad, ángulo ni caída.
+- Peso: solo lanzadores diestros. Siempre en toma lateral: en diagonal no da velocidad, ángulo ni caída.
 - Es una medida 2D: los ángulos articulares son aproximados y el giro del pie derecho es una estimación.
 - A 30 fps cada tiempo tiene un margen de ±0,033 s; a 120–240 fps mejora mucho.
 - El instalador y la ventana de escritorio son para Windows. El motor, la demo y las pruebas también funcionan en Linux.
@@ -134,8 +144,9 @@ pytest
 
 - Los vídeos y resultados se guardan solo en el PC, fuera del repositorio, y `.gitignore` los excluye.
 - El servidor escucha en `127.0.0.1`. Nadie más en la red puede abrirla.
-- «Revisar con Claude» es opcional: al pulsarlo, las imágenes y medidas de ese lanzamiento se envían a Claude mediante
-  Claude Code. Sin pulsarlo no sale nada del PC.
+- Claude es opcional y va mediante Claude Code: recibe imágenes y medidas, no el vídeo. Se usa al pulsar «Revisar con Claude» y, si está marcada la
+  casilla «Si la app no lo detecta bien, que lo intente Claude» (viene marcada), en los vídeos que salen mal. Sin ellas no sale nada del PC.
+- El aspecto de cada persona y las fichas se guardan solo en el PC y se pueden borrar.
 
 ## Autor y licencia
 

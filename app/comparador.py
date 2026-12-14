@@ -37,8 +37,8 @@ def cuerpo(d):
 def inicio(d, disco, ev, fps):
     """Fotograma en que empieza el giro: cuando despega el pie derecho. En peso se busca en la altura de los tobillos."""
     f, _, _, alto, dif = cuerpo(d)
-    if ev.get('roff'):
-        return int(ev['roff'])
+    if ev.get('roff') or ev.get('limp'):    # disco y jabalina ya lo dicen: despega el derecho o empieza el impulso
+        return int(ev.get('roff') or ev['limp'])
     ron = ev.get('ron') or ev['suelta'] - .4 * fps
     alza = np.convolve(np.pad(dif / alto, 1, mode='edge'), np.ones(3) / 3, 'valid')     # + = derecho más alto que el izquierdo
     w = np.where((f >= ron - 1.1 * fps) & (f < ron))[0]

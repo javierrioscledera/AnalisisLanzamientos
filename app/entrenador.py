@@ -60,7 +60,7 @@ def salida_fiable(m, ev):
 
 
 def dudas(m, ev):
-    s, fps = m['salida'], m['info']['fps_real']
+    s, _e, fps = m['salida'], m['escala'], m['info']['fps_real']
     d = []
     if ev.get('dudoso'):
         d.append('No se han distinguido bien los apoyos: los que ves son aproximados. Corrígelos en «Revisar apoyos».')
@@ -257,6 +257,27 @@ def informe(m, ev, altura):
         if bien:
             res += f' A favor: {bien[0][0].lower() + bien[0][1:]}'
     return dict(autor='automatico', resumen=res, errores=err, bien=bien, fichas=fichas, dudas=dudas(m, ev))
+
+
+def sin_giro(inf, tipo):
+    """Medio giro y parado tienen otras siete fichas: recoloca los textos y quita lo que solo existe en el giro completo."""
+    sitio = {'medio': {0: 0, 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6}, 'parado': {0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 5, 7: 6}}[tipo]
+    haces = {'medio': ['Partes con el derecho en el centro.', 'Despega el izquierdo y pivotas sobre el derecho.', 'La izquierda viaja hacia el contenedor.'],
+             'parado': ['Preparación.', 'Cargas el peso atrás, sobre la derecha.', 'Posición de fuerza: el punto más bajo antes de empujar.']}[tipo]
+    nuevas = [dict(estado='neutro', haces=haces[k] if k < 3 else '', mejorar='', bien='', corto='') for k in range(7)]
+    if tipo == 'parado':
+        nuevas[4]['haces'] = 'Empujas contra la pierna izquierda.'
+    for k, f in enumerate(inf['fichas']):
+        x = nuevas[sitio[k]]
+        if sitio[k] >= 3 and f['haces']:
+            x['haces'] = f['haces']
+        for c in ('mejorar', 'bien'):
+            x[c] = (x[c] + ' ' + f[c]).strip()
+        if f['estado'] == 'mejorar' or x['estado'] == 'neutro':
+            x.update(estado=f['estado'], corto=f['corto'])
+    for e in inf['errores']:
+        e['ficha'] = sitio[e['ficha']]
+    return dict(inf, fichas=nuevas)
 
 
 def marcas(i):

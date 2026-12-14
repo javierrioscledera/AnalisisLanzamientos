@@ -29,21 +29,51 @@ def modelo(n):
     from ultralytics import YOLO
     return YOLO(p)
 
+from collections import OrderedDict
+_MEM = OrderedDict(); _MEM_VID = [None, 0, None]; _MEM_MAX = 2.5e9   # vídeo, bytes, gamma de luz del vídeo
+_DEC = {}; _LUT = {}
+
+def luz(f, decidir=False):
+    """Poca o mucha luz: gamma + contraste local (CLAHE). Se decide una vez por vídeo (con su primer fotograma
+    leído) para que el brillo no cambie de un fotograma a otro, que falsearía lo que se busca por movimiento."""
+    if decidir:
+        m = float(cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 2].mean())
+        _MEM_VID[2] = 0 if 75 <= m <= 185 else round(float(np.clip(np.log(125/255)/np.log(max(m, 1)/255), .35, 2.5)), 2)
+        if _MEM_VID[2]: log(f'Luz {"escasa" if m < 75 else "excesiva"} (brillo medio {m:.0f}): se corrige con gamma {_MEM_VID[2]} y contraste local')
+    g = _MEM_VID[2]
+    if not g: return f
+    if g not in _LUT: _LUT[g] = np.array([((i/255.0)**g)*255 for i in range(256)], np.uint8)
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV); hsv[..., 2] = cv2.createCLAHE(2.0, (8, 8)).apply(cv2.LUT(hsv[..., 2], _LUT[g]))
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+
 def leer(video, idxs):
-    """Va dando (numero, imagen) solo de los fotogramas pedidos, sin guardarlos en memoria."""
-    cap = cv2.VideoCapture(video); want = set(idxs); i = 0; fallos = 0; last = max(idxs)
-    while i <= last:
-        ok = cap.grab()
-        if not ok:                    # cuadro repetido o ilegible: se salta, sin perder la cuenta
-            fallos += 1; i += 1
-            if fallos > 300: break
-            continue
-        fallos = 0
-        if i in want:
-            ok, f = cap.retrieve()
-            if ok: yield i, (cv2.flip(f, 1) if ESPEJO else f)
-        i += 1
-    cap.release()
+    """Va dando (numero, imagen) de los fotogramas pedidos, en orden. Cada fotograma se decodifica una sola vez por
+    análisis (el HEVC del iPhone cuesta ~0,1 s por imagen) y queda en memoria (hasta ~2,5 GB), con la luz corregida."""
+    if _MEM_VID[0] != video:
+        _MEM.clear(); _MEM_VID[:] = [video, 0, None]
+        for c in _DEC.values(): c[0].release()
+        _DEC.clear()
+    for i in sorted(set(int(j) for j in idxs)):
+        if i not in _MEM:
+            cap, pos = _DEC.get(video, (None, 0))
+            if cap is None or pos > i:
+                if cap is not None: cap.release()
+                cap, pos = cv2.VideoCapture(video), 0
+            if i - pos > 30: cap.set(cv2.CAP_PROP_POS_FRAMES, i); pos = i
+            ok = True; fallos = 0
+            while pos < i:
+                if not cap.grab():
+                    fallos += 1
+                    if fallos > 300: ok = False; break
+                pos += 1
+            ok, f = cap.read() if ok else (False, None)
+            if not ok: _DEC[video] = (cap, 10**9); break
+            _DEC[video] = (cap, i + 1)
+            f = luz(f, decidir=_MEM_VID[2] is None); _MEM[i] = f; _MEM_VID[1] += f.nbytes
+            while _MEM_VID[1] > _MEM_MAX and len(_MEM) > 1:
+                _, v = _MEM.popitem(last=False); _MEM_VID[1] -= v.nbytes
+        _MEM.move_to_end(i); f = _MEM[i]
+        yield i, (cv2.flip(f, 1) if ESPEJO else f.copy())
 
 def mayor(r, cerca=None):
     if r.keypoints is None or len(r.boxes) == 0: return None
@@ -106,18 +136,20 @@ def movimiento_camara(video, frames, df, out):
         prog('camara', n_, len(frames))
         g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY); H, W = g.shape
         mask = np.full_like(g, 255)
+        e = 0.5 if min(H, W) >= 1000 else 1.0     # flujo óptico a media resolución en vídeos de 1080p o más
         if i in kp.index:   # tapar al atleta
             xs = kp.loc[i, [f'{n}_x' for n in NAMES]].to_numpy(); ys = kp.loc[i, [f'{n}_y' for n in NAMES]].to_numpy()
             x0, x1, y0, y1 = np.nanmin(xs), np.nanmax(xs), np.nanmin(ys), np.nanmax(ys); h = y1 - y0
             mask[int(max(0, y0-.4*h)):int(min(H, y1+.2*h)), int(max(0, x0-.5*h)):int(min(W, x1+.5*h))] = 0
+        if e != 1.0: g = cv2.resize(g, None, fx=e, fy=e, interpolation=cv2.INTER_AREA); mask = cv2.resize(mask, (g.shape[1], g.shape[0]), interpolation=cv2.INTER_NEAREST)
         if prev is not None:
-            pts = cv2.goodFeaturesToTrack(prev[0], 400, 0.01, 8, mask=prev[1])
+            pts = cv2.goodFeaturesToTrack(prev[0], 400, 0.01, max(4, round(8*e)), mask=prev[1])
             M = None
             if pts is not None and len(pts) > 20:
                 nxt, st, _ = cv2.calcOpticalFlowPyrLK(prev[0], g, pts, None)
                 ok = st.ravel() == 1
                 if ok.sum() > 15:
-                    M, inl = cv2.estimateAffinePartial2D(pts[ok], nxt[ok], method=cv2.RANSAC, ransacReprojThreshold=2.0)
+                    M, inl = cv2.estimateAffinePartial2D(pts[ok]/e, nxt[ok]/e, method=cv2.RANSAC, ransacReprojThreshold=2.0)
             if M is not None: acum = np.vstack([M, [0, 0, 1]]) @ acum
         T[i] = acum.copy(); prev = (g, mask)
     np.savez(p, f=np.array(list(T)), T=np.array(list(T.values()))); return T

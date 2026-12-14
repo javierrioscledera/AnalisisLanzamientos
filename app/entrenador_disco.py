@@ -66,7 +66,7 @@ def dudas(M):
 
 
 def informe(M, tp):
-    f, s = M['fases'], M.get('salida')
+    _e, f, s = M['eventos'], M['fases'], M.get('salida')
     pos, rec, err, bien = M['posiciones'], M['recorrido'], [], []
     fichas = [dict(estado='neutro', haces='', mejorar='', bien='', corto='') for _ in range(NUM)]
     ang = lambda ev, k: pos.get(ev, {}).get(k) if ok(pos.get(ev, {}).get(k)) else None
